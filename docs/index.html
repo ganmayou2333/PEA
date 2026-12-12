@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PEA — 把性能现象变成可引用证据</title>
+<meta name="description" content="PEA 是 Windows 上的性能分析 MCP 服务器：把可观察的性能现象变成带 ID 的证据，并在证据之上给出可追溯的判定。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a0e0d'/%3E%3Cpath d='M9 11l5 5-5 5' stroke='%236ee7a8' stroke-width='2.4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M17 21h7' stroke='%236ee7a8' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0a0e0d;
+    --bg-soft:#0e1413;
+    --panel:#111917;
+    --panel-2:#0d1312;
+    --line:#1e2b27;
+    --line-soft:#16201d;
+    --text:#dbe7e2;
+    --muted:#93a8a0;
+    --dim:#6d827a;
+    --green:#6ee7a8;
+    --green-dim:#2f6b52;
+    --amber:#f5b56b;
+    --red:#f07272;
+    --blue:#7fb2f0;
+    --mono: "JetBrains Mono", ui-monospace, "Cascadia Code", Consolas, "Liberation Mono", monospace;
+    --sans: "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  }
+  *{box-sizing:border-box}
+  @media (prefers-reduced-motion: no-preference){
+    html{scroll-behavior:smooth}
+  }
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    font-family:var(--sans); font-size:16px; line-height:1.7;
+    -webkit-font-smoothing:antialiased;
+    background-image:
+      radial-gradient(900px 500px at 15% -10%, rgba(110,231,168,.07), transparent 60%),
+      radial-gradient(700px 400px at 95% 0%, rgba(127,178,240,.05), transparent 55%),
+      linear-gradient(to bottom, rgba(255,255,255,.012) 1px, transparent 1px),
+      linear-gradient(to right, rgba(255,255,255,.012) 1px, transparent 1px);
+    background-size:auto,auto,64px 64px,64px 64px;
+  }
+  a{color:var(--green); text-decoration:none}
+  a:hover{text-decoration:underline}
+  a,.btn,nav a,.card{transition:color .18s ease, border-color .18s ease, background-color .18s ease}
+  a,.btn,nav a{cursor:pointer}
+  :focus-visible{
+    outline:2px solid var(--green);
+    outline-offset:3px;
+    border-radius:4px;
+  }
+  .skip{
+    position:absolute; left:-9999px; top:0; z-index:100;
+    background:var(--green); color:#06100c; font-family:var(--mono); font-size:13px;
+    padding:10px 16px; border-radius:0 0 6px 0;
+  }
+  .skip:focus{left:0}
+  .reveal{opacity:0; transform:translateY(12px); transition:opacity .38s ease, transform .38s ease}
+  .reveal.is-in{opacity:1; transform:none}
+  @media (prefers-reduced-motion: reduce){
+    .reveal{opacity:1; transform:none; transition:none}
+  }
+  .wrap{max-width:1080px; margin:0 auto; padding:0 24px}
+  header.site{
+    position:sticky; top:0; z-index:10; backdrop-filter:blur(10px);
+    background:rgba(10,14,13,.78); border-bottom:1px solid var(--line-soft);
+  }
+  header.site .wrap{display:flex; align-items:center; gap:18px; height:58px}
+  .brand{font-family:var(--mono); font-weight:700; letter-spacing:.14em; color:var(--green); font-size:15px}
+  .brand span{color:var(--dim); font-weight:400; letter-spacing:0}
+  nav{margin-left:auto; display:flex; gap:20px; font-family:var(--mono); font-size:13px}
+  nav a{color:var(--muted)}
+  nav a:hover{color:var(--text); text-decoration:none}
+  .hero{padding:72px 0 40px}
+  .kicker{
+    font-family:var(--mono); font-size:12px; letter-spacing:.18em; color:var(--green);
+    text-transform:uppercase; margin:0 0 18px; display:flex; align-items:center; gap:10px;
+  }
+  .kicker::before{content:""; width:26px; height:1px; background:var(--green-dim)}
+  h1{
+    font-size:clamp(30px,5vw,52px); line-height:1.18; margin:0 0 18px;
+    letter-spacing:-.01em; font-weight:700;
+  }
+  h1 em{font-style:normal; color:var(--green)}
+  .lede{color:var(--muted); font-size:17px; max-width:62ch; margin:0 0 28px}
+  .lede strong{color:var(--text); font-weight:600}
+  .cta{display:flex; flex-wrap:wrap; gap:12px; align-items:center}
+  .btn{
+    font-family:var(--mono); font-size:13px; padding:10px 16px; border-radius:6px;
+    border:1px solid var(--green-dim); color:var(--green); background:rgba(110,231,168,.06);
+  }
+  .btn:hover{background:rgba(110,231,168,.13); text-decoration:none}
+  .btn.ghost{border-color:var(--line); color:var(--muted); background:transparent}
+  .btn.ghost:hover{color:var(--text); border-color:var(--dim); background:transparent}
+  .badges{display:flex; gap:8px; flex-wrap:wrap; margin-top:22px}
+  .pill{
+    font-family:var(--mono); font-size:11px; color:var(--muted);
+    border:1px solid var(--line); border-radius:999px; padding:3px 10px;
+  }
+  .pill b{color:var(--green); font-weight:600}
+  section{padding:52px 0}
+  section[id]{scroll-margin-top:78px}
+  .sec-head{display:flex; align-items:baseline; gap:14px; margin-bottom:26px}
+  .sec-num{font-family:var(--mono); font-size:12px; color:var(--dim)}
+  h2{font-size:clamp(20px,2.6vw,27px); margin:0; letter-spacing:-.01em}
+  .sec-sub{color:var(--muted); font-size:14px; margin:-14px 0 26px; max-width:70ch}
+  .grid{display:grid; gap:16px}
+  .g2{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+  .g4{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+  .card{
+    border:1px solid var(--line); border-radius:10px; background:var(--panel);
+    padding:20px 20px 18px; position:relative; overflow:hidden;
+  }
+  .card::before{
+    content:""; position:absolute; inset:0 0 auto 0; height:1px;
+    background:linear-gradient(90deg, transparent, rgba(110,231,168,.5), transparent);
+    opacity:0; transition:opacity .25s;
+  }
+  .card:hover::before{opacity:1}
+  .card h3{font-size:15px; margin:0 0 8px; font-family:var(--mono); letter-spacing:.02em}
+  .card p{margin:0; color:var(--muted); font-size:14px}
+  .card .tag{
+    display:inline-block; font-family:var(--mono); font-size:11px; color:var(--dim);
+    border:1px solid var(--line); border-radius:4px; padding:1px 7px; margin-bottom:12px;
+  }
+  .card.is-pea{border-color:var(--green-dim); background:linear-gradient(180deg,rgba(110,231,168,.05),transparent 60%),var(--panel)}
+  .card.is-pea .tag{color:var(--green); border-color:var(--green-dim)}
+
+  .term{
+    border:1px solid var(--line); border-radius:10px; background:var(--panel-2);
+    overflow:hidden; box-shadow:0 20px 60px -30px rgba(0,0,0,.9);
+  }
+  .term-bar{
+    display:flex; align-items:center; gap:8px; padding:10px 14px;
+    border-bottom:1px solid var(--line-soft); background:var(--panel);
+  }
+  .dot{width:10px;height:10px;border-radius:50%;background:#2b3833}
+  .dot.r{background:#5c3434}.dot.y{background:#5c5134}.dot.g{background:#2f5c46}
+  .term-title{font-family:var(--mono); font-size:11px; color:var(--dim); margin-left:8px}
+  pre{
+    margin:0; padding:18px 18px 20px; overflow-x:auto;
+    font-family:var(--mono); font-size:12.5px; line-height:1.75; color:var(--text);
+  }
+  .c-dim{color:var(--dim)}
+  .c-green{color:var(--green)}
+  .c-amber{color:var(--amber)}
+  .c-blue{color:var(--blue)}
+  .c-red{color:var(--red)}
+  .c-mut{color:var(--muted)}
+
+  table{width:100%; border-collapse:collapse; font-size:13.5px}
+  th,td{text-align:left; padding:10px 12px; border-bottom:1px solid var(--line-soft); vertical-align:top}
+  th{font-family:var(--mono); font-size:11px; letter-spacing:.08em; color:var(--dim); text-transform:uppercase; font-weight:500}
+  td code, .mono{font-family:var(--mono); font-size:12.5px}
+  td code{color:var(--green)}
+  tr:hover td{background:rgba(255,255,255,.014)}
+  .table-wrap{border:1px solid var(--line); border-radius:10px; overflow:hidden; background:var(--panel)}
+  .cat{color:var(--muted); font-size:12px; font-family:var(--mono); white-space:nowrap}
+
+  .flow{display:grid; gap:12px; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); align-items:stretch}
+  .step{
+    border:1px solid var(--line); border-radius:8px; padding:14px; background:var(--panel-2);
+    position:relative; font-size:13px;
+  }
+  .step .n{font-family:var(--mono); font-size:11px; color:var(--green); display:block; margin-bottom:6px}
+  .step .t{font-weight:600; display:block; margin-bottom:4px}
+  .step .d{color:var(--muted); font-size:12.5px}
+  .step::after{
+    content:"→"; position:absolute; right:-11px; top:50%; transform:translateY(-50%);
+    color:var(--dim); font-family:var(--mono); font-size:14px;
+  }
+  .step:last-child::after{display:none}
+  @media(max-width:640px){.step::after{display:none}}
+
+  .note{
+    border-left:2px solid var(--amber); background:rgba(245,181,107,.05);
+    padding:14px 18px; border-radius:0 8px 8px 0; color:var(--muted); font-size:14px;
+  }
+  .note b{color:var(--amber)}
+  .rule-id{font-family:var(--mono); font-size:12.5px; color:var(--blue)}
+  footer{border-top:1px solid var(--line-soft); padding:34px 0 46px; color:var(--dim); font-size:13px}
+  footer .wrap{display:flex; flex-wrap:wrap; gap:14px; align-items:center}
+  footer a{color:var(--muted)}
+  .spacer{margin-left:auto}
+  @media(max-width:640px){
+    header.site .wrap{gap:12px; padding:0 16px}
+    .brand span{display:none}
+    nav{display:flex; overflow-x:auto; gap:14px; font-size:12px; padding-bottom:2px;
+        scrollbar-width:none; -webkit-overflow-scrolling:touch}
+    nav::-webkit-scrollbar{display:none}
+    nav a{padding:6px 0}
+    .hero{padding:44px 0 20px}
+    section{padding:38px 0}
+    th,td{padding:9px 8px}
+    /* 窄屏下「标注」列会把「会改状态」拆成竖排，直接让位给内容。
+       注意不能按 nth-child 选：类别列用了 rowspan，行内第 3 个单元格才是标注。 */
+    .table-wrap th:nth-child(4),
+    .table-wrap td.c-green,
+    .table-wrap td.c-mut{display:none}
+    td code{font-size:11.5px; word-break:break-word}
+    .cat{font-size:11px}
+    pre{font-size:11.5px; padding:14px}
+  }
+</style>
+</head>
+<body>
+
+<a class="skip" href="#main">跳到正文</a>
+
+<header class="site">
+  <div class="wrap">
+    <div class="brand">PEA<span> / performance engineering assistant</span></div>
+    <nav>
+      <a href="#layers">定位</a>
+      <a href="#flow">工作流</a>
+      <a href="#tools">工具</a>
+      <a href="#rules">规则</a>
+      <a href="#start">开始</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+<div class="wrap">
+
+  <section class="hero">
+    <p class="kicker">MCP server · Windows · v0.2.0.dev0</p>
+    <h1>别猜哪里慢。<br>让<em>证据</em>说话。</h1>
+    <p class="lede">
+      PEA 是 Windows 上的性能分析层。它把一次采样、一局游戏、一段整机历史，
+      变成<strong>带 ID、可复现、可引用</strong>的证据；再在证据之上给出判定——
+      证据不足时它说<strong>证据不足</strong>，而不是编一个原因。
+    </p>
+    <div class="cta">
+      <a class="btn" href="https://github.com/ganmayou2333/PEA" rel="noopener">查看仓库 →</a>
+      <a class="btn ghost" href="#start">快速开始</a>
+    </div>
+    <div class="badges">
+      <span class="pill"><b>20</b> 个工具</span>
+      <span class="pill"><b>6</b> 条判定规则</span>
+      <span class="pill"><b>3</b> 类数据源</span>
+      <span class="pill">只读优先 · 无破坏性操作</span>
+      <span class="pill">MIT</span>
+    </div>
+  </section>
+
+  <section id="layers">
+    <div class="sec-head"><span class="sec-num">01</span><h2>它与已有四层的关系</h2></div>
+    <p class="sec-sub">PEA 不重造监控、分类、逆向——它只做「把现象变成证据与判定」这一层。</p>
+    <div class="grid g4">
+      <div class="card">
+        <span class="tag">argus</span>
+        <h3>监控层</h3>
+        <p>整机指标与逐进程历史。PEA 通过 stdio 读取它的历史事件，用于温度/占用归因。</p>
+      </div>
+      <div class="card">
+        <span class="tag">nekotagger</span>
+        <h3>分类层</h3>
+        <p>把可执行文件归到 NekoTrak 类别，避免把后台程序误判为被测对象。</p>
+      </div>
+      <div class="card">
+        <span class="tag">rea</span>
+        <h3>逆向层</h3>
+        <p>二进制 / 托管 / 网页逆向。热点定位到函数之后，往下钻靠它。</p>
+      </div>
+      <div class="card is-pea">
+        <span class="tag">pea</span>
+        <h3>分析层 ↗</h3>
+        <p>Evidence + Coverage + Unknown，规则判定必须引用证据 ID。</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="flow">
+    <div class="sec-head"><span class="sec-num">02</span><h2>一次诊断的形状</h2></div>
+    <p class="sec-sub">每一步都留下可回查的记录：一条工具调用 = 一条 Evidence。</p>
+    <div class="flow">
+      <div class="step"><span class="n">01 target</span><span class="t">绑定目标</span><span class="d">活进程 / 产物文件 / 本机 / 游戏会话</span></div>
+      <div class="step"><span class="n">02 collect</span><span class="t">采集或读历史</span><span class="d">dotnet-trace · py-spy · ETW · GamePP · argus</span></div>
+      <div class="step"><span class="n">03 evidence</span><span class="t">形成证据</span><span class="d">带 ID、覆盖范围与 Unknown 列表</span></div>
+      <div class="step"><span class="n">04 verdict</span><span class="t">规则判定</span><span class="d">verdicts / skipped / inconclusive 三态</span></div>
+      <div class="step"><span class="n">05 report</span><span class="t">自包含报告</span><span class="d">HTML + SVG，每个结论都带证据 ID</span></div>
+    </div>
+    <div style="height:22px"></div>
+    <div class="term">
+      <div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="term-title">pea · diagnose（真实一局）</span></div>
+<pre><span class="c-dim">$</span> <span class="c-green">game_sessions</span>(limit=5) <span class="c-dim">→ 最近一局 Endfield @ 12:05，331 采样</span>
+<span class="c-dim">$</span> <span class="c-green">open_target</span>(<span class="c-amber">"game_session"</span>, <span class="c-amber">"1797048352"</span>)
+<span class="c-dim">$</span> <span class="c-green">frames_summary</span>()    <span class="c-dim">→ p50 19.5ms · p99 58.4ms · 1% low 17.1fps</span>
+<span class="c-dim">$</span> <span class="c-green">machine_history</span>()   <span class="c-dim">→ 同一时间窗的整机事件 10 条</span>
+<span class="c-dim">$</span> <span class="c-green">diagnose</span>()
+
+<span class="c-green">4 条命中</span> · 0 条缺证据 · <span class="c-dim">2 条无结论</span>
+
+<span class="c-blue">[memory_pressure_stall]</span> 内存全程均值 <span class="c-amber">97.3%</span>，帧时间 p50 19.5ms → p99 58.4ms（3.0×）
+                        卡顿帧 10 个。换页正在制造毫秒级空档。
+                        <span class="c-dim">证据 ev_da1df2f0ec2ca9fa50a1</span>
+<span class="c-blue">[gpu_headroom_stall]</span>  GPU 均值仅 <span class="c-amber">19.8%</span>，仍有明显余量 —— 瓶颈不在显卡。
+<span class="c-blue">[stutter_tail]</span>        帧时间右尾过长：1% low 17.1 fps。
+<span class="c-blue">[thermal_peak]</span>        整机温度峰值 97.4°C（未结束会话，已提示窗口不确定）。
+
+<span class="c-dim">无结论 [cpu_bound_stall]    条件不成立或时间窗不重叠</span>
+<span class="c-dim">无结论 [stutter_with_heat]  这局没有 endtime，不敢说因果</span></pre>
+    </div>
+  </section>
+
+  <section id="tools">
+    <div class="sec-head"><span class="sec-num">03</span><h2>20 个工具</h2></div>
+    <p class="sec-sub">清单从代码里实际注册的定义导出（<code class="mono">scripts/gen_tools_doc.py --check</code>），不是手写。</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th style="width:11%">类别</th><th style="width:26%">工具</th><th>作用</th><th style="width:9%">标注</th></tr></thead>
+        <tbody>
+          <tr><td class="cat" rowspan="3">目标</td><td><code>open_target</code></td><td>绑定一个分析目标（一个会话只能绑定一个）</td><td class="c-mut">会改状态</td></tr>
+          <tr><td><code>target_info</code></td><td>目标详情、能力表、已有证据与产物</td><td class="c-green">只读</td></tr>
+          <tr><td><code>close_target</code></td><td>释放全部资源并上报残留</td><td class="c-mut">会改状态</td></tr>
+
+          <tr><td class="cat" rowspan="2">采集</td><td><code>capture_cpu_profile</code></td><td>按运行时路由：.NET → dotnet-trace，Python → py-spy，原生 → ETW</td><td class="c-mut">会改状态</td></tr>
+          <tr><td><code>import_cpu_profile</code></td><td>导入已采集的 <code>.etl</code>：导出 CSV 并折叠；无栈则退回进程级并写入 Unknown</td><td class="c-mut">会改状态</td></tr>
+
+          <tr><td class="cat" rowspan="4">分析</td><td><code>hotspots</code></td><td>按函数/模块聚合，self 与 total 双口径</td><td class="c-green">只读</td></tr>
+          <tr><td><code>call_tree</code></td><td>从某帧往下展开调用树</td><td class="c-green">只读</td></tr>
+          <tr><td><code>frames_summary</code></td><td>帧时间统计：avg / 1% low / 0.1% low / 卡顿帧</td><td class="c-green">只读</td></tr>
+          <tr><td><code>compare_profiles</code></td><td>基准 vs 候选，报差值而不是原因</td><td class="c-green">只读</td></tr>
+
+          <tr><td class="cat" rowspan="3">历史</td><td><code>machine_history</code></td><td>argus 整机指标与峰值事件（绑定游戏会话时自动限定时间窗）</td><td class="c-green">只读</td></tr>
+          <tr><td><code>game_sessions</code></td><td>GamePP 记录的历史对局</td><td class="c-green">只读</td></tr>
+          <tr><td><code>game_session_stats</code></td><td>单场帧时间与硬件统计</td><td class="c-green">只读</td></tr>
+
+          <tr><td class="cat" rowspan="2">判定</td><td><code>diagnose</code></td><td>三态结果：verdicts / skipped / inconclusive</td><td class="c-green">只读</td></tr>
+          <tr><td><code>rules_list</code></td><td>列出全部规则及其所需证据</td><td class="c-green">只读</td></tr>
+
+          <tr><td class="cat" rowspan="2">证据</td><td><code>list_evidence</code></td><td>分页列出证据摘要</td><td class="c-green">只读</td></tr>
+          <tr><td><code>read_evidence</code></td><td>读取一条证据的完整内容</td><td class="c-green">只读</td></tr>
+
+          <tr><td class="cat">产物</td><td><code>export_report</code></td><td>导出自包含 HTML / Markdown 报告</td><td class="c-mut">会改状态</td></tr>
+
+          <tr><td class="cat" rowspan="2">剧本</td><td><code>workflow_list</code></td><td>按问题类型给推荐步骤</td><td class="c-green">只读</td></tr>
+          <tr><td><code>workflow_render</code></td><td>渲染一个剧本的有序步骤</td><td class="c-green">只读</td></tr>
+
+          <tr><td class="cat">维护</td><td><code>doctor</code></td><td>外部工具、上游服务、遗留 ETW 会话、目录可写性</td><td class="c-green">只读</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="rules">
+    <div class="sec-head"><span class="sec-num">04</span><h2>判定规则</h2></div>
+    <p class="sec-sub">每条结论都引用 Evidence ID；缺证据进 skipped，跑了但条件不成立进 inconclusive。</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th style="width:30%">规则</th><th style="width:30%">需要什么证据</th><th>何时成立</th></tr></thead>
+        <tbody>
+          <tr><td class="rule-id">stutter_tail</td><td class="cat">frames.stats</td><td>p99 帧时间 &gt; 2×p50 且 &gt; 33ms</td></tr>
+          <tr><td class="rule-id">thermal_peak</td><td class="cat">machine.history</td><td>整机温度事件峰值 ≥ 90°C</td></tr>
+          <tr><td class="rule-id">stutter_with_heat</td><td class="cat">frames.stats + machine.history</td><td>两者同时成立，<b>且时间窗真的重叠</b></td></tr>
+          <tr><td class="rule-id">memory_pressure_stall</td><td class="cat">frames.stats</td><td>单场内存均值 ≥ 90% 且帧时间右尾成立</td></tr>
+          <tr><td class="rule-id">gpu_headroom_stall</td><td class="cat">frames.stats</td><td>GPU 均值 ≤ 60%（有余量）却仍在掉帧</td></tr>
+          <tr><td class="rule-id">cpu_bound_stall</td><td class="cat">frames.stats</td><td>CPU 均值 ≥ 90% 且帧时间右尾成立</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div style="height:18px"></div>
+    <div class="note">
+      <b>最容易说错的一条：</b><code class="mono">stutter_with_heat</code>。如果这局发生在 12:05，而高温事件在 15:08，
+      规则必须返回「无结论」而不是硬说因果——所以 <code class="mono">diagnose</code> 是三态，而不是只有一个 verdicts 列表。
+    </div>
+  </section>
+
+  <section id="start">
+    <div class="sec-head"><span class="sec-num">05</span><h2>快速开始</h2></div>
+    <div class="term">
+      <div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="term-title">powershell</span></div>
+<pre><span class="c-dim"># 1. 安装（Python 3.11+）</span>
+pip install -e .
+
+<span class="c-dim"># 2. 自检：工具注册、目标绑定、资源释放</span>
+python -m pea selftest
+
+<span class="c-dim"># 3. 体检：外部工具与上游服务</span>
+python -m pea doctor
+
+<span class="c-dim"># 4. 起 MCP server（stdio）</span>
+python -m pea mcp
+
+<span class="c-dim"># 5. 原生进程要函数级热点：提权采集一次 ETL（会自己弹 UAC，约 95 MB/s）</span>
+powershell -ExecutionPolicy Bypass -File scripts\etw_capture.ps1 -Seconds 10
+<span class="c-dim"># 再把打印出来的 .etl 交给 import_cpu_profile 解析（这一步不需要管理员）</span>
+
+<span class="c-dim"># 6. 工具清单自检</span>
+python scripts\gen_tools_doc.py --check</pre>
+    </div>
+    <div style="height:18px"></div>
+    <div class="note">
+      <b>诚实的限制：</b>原生进程的 ETW 调用栈目前导出为 <code class="mono">[Root]</code> / <code class="mono">n/a</code>（未解析），
+      所以给的是<b>逐进程 CPU 占比</b>，不是函数级热点——这一点写在每条 Evidence 的 Unknowns 里，不当作结论。
+    </div>
+  </section>
+
+</div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>PEA · Performance Engineering Assistant</span>
+    <span class="spacer"></span>
+    <a href="https://github.com/ganmayou2333/PEA" rel="noopener">GitHub</a>
+    <a href="https://github.com/ganmayou2333/PEA/blob/main/README.md" rel="noopener">README</a>
+    <a href="https://github.com/ganmayou2333/PEA/blob/main/docs/tools-inventory.md" rel="noopener">工具清单</a>
+    <a href="https://github.com/ganmayou2333/PEA/blob/main/CHANGELOG.md" rel="noopener">CHANGELOG</a>
+  </div>
+</footer>
+
+<script>
+  (function () {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!('IntersectionObserver' in window)) return;
+    var observer = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-in');
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
+    document.querySelectorAll('section, .card, .term, .table-wrap').forEach(function (el) {
+      var box = el.getBoundingClientRect();
+      // 已经在首屏里的元素不隐藏：深链（如 /#tools）直达时不能先白屏再淡入
+      if (box.top < window.innerHeight * 0.92) {
+        el.classList.add('is-in');
+        return;
+      }
+      el.classList.add('reveal');
+      observer.observe(el);
+    });
+    // 兜底：观察器没触发时别让内容永远透明
+    window.setTimeout(function () {
+      document.querySelectorAll('.reveal:not(.is-in)').forEach(function (el) {
+        el.classList.add('is-in');
+      });
+    }, 1500);
+  })();
+</script>
+
+</body>
+</html>

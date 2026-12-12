@@ -1,0 +1,29 @@
+# 注册进 DSH（~/.dsh/cordis.patch.yml）
+
+追加到 `~/.dsh/cordis.patch.yml` 的 `- insert:` 列表里，与其他服务并列：
+
+```yaml
+    # PEA：Windows 性能分析 MCP（证据 + 可追溯判定）
+    # 只读采集：不杀进程、不挂起、不改优先级、不注入
+    - id: pea-mcp
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: pea
+        transport: stdio
+        command: 'python'
+        args: [ '-m', 'pea', 'mcp' ]
+        toolCallTimeoutMs: 300000
+        env:
+          PYTHONUTF8: '1'
+          # 这些是本机服务的位置，按实际情况填；PEA 仓库里不写死
+          PEA_ARGUS_EXE: '<argus.exe 的完整路径>'
+          PEA_NEKOTAGGER_ROOT: '<nekotagger 源码目录>'
+          PEA_ASUS_ROOT: '<asus-readonly-mcp 目录>'
+```
+
+要点：
+
+- `PYTHONUTF8=1` 不能省：Windows 默认 GBK 会把中文协议帧写坏。
+- `toolCallTimeoutMs` 给 5 分钟，因为 `capture_*` 最坏要等 30s 采样 + wpaexporter 导出。
+- 前提是在仓库根目录执行过 `python -m pip install -e .`；若装了多个 Python，把 `command` 换成该解释器的绝对路径。
+- 改完重启 DSH 生效；`pea doctor` 可先自检。

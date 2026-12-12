@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# 本地开发产物
+.venv/
+.pytest_cache/
+.ruff_cache/
+.scratch/
+
+# 运行时数据（默认不在仓库里；若用 PEA_PROFILES_DIR 指到项目内请自行加忽略）
+profiles/
