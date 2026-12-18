@@ -1,8 +1,11 @@
 name: Publish npm launcher
 
 # 触发方式：
-#   - 推 `npm-v*` 标签：例如 npm-v0.2.0 → 发布 npm/package.json 里的版本
+#   - 推 `npm-v*` 标签：例如 npm-v0.2.0-dev.2 → 发布 npm/package.json 里的版本
 #   - 手动：Actions → Publish npm launcher → Run workflow（可挑 dist-tag）
+#
+# 认证：npm 可信发布（Trusted Publishing / OIDC），不需要任何长期 token。
+#   npm trust github @hikarifly/pea --file npm-publish.yml --repo ganmayou2333/PEA --allow-publish
 on:
   push:
     tags:
@@ -20,7 +23,7 @@ on:
 
 permissions:
   contents: read
-  id-token: write # npm 可信发布（Trusted Publishing）与 provenance 需要
+  id-token: write # OIDC trusted publishing + provenance
 
 concurrency:
   group: npm-publish
@@ -32,6 +35,8 @@ jobs:
     defaults:
       run:
         working-directory: npm
+    env:
+      DIST_TAG: ${{ inputs.dist_tag || 'latest' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -45,45 +50,35 @@ jobs:
       - name: Ensure modern npm (trusted publishing needs npm >= 11.5.1)
         run: npm install -g npm@latest
 
-      - name: Show package identity
-        run: |
-          node -e "const p=require('./package.json'); console.log(p.name + '@' + p.version, '→ dist-tag:', '${{ inputs.dist_tag || 'latest' }}')"
-
       - name: Syntax check launcher
         run: node --check bin/pea.js
 
       - name: Check whether this version is already on npm
         id: exists
         run: |
-          set +e
           name=$(node -p "require('./package.json').name")
           version=$(node -p "require('./package.json').version")
-          npm view "$name@$version" version >/dev/null 2>&1
-          if [ $? -eq 0 ]; then
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if npm view "$name@$version" version >/dev/null 2>&1; then
             echo "published=true" >> "$GITHUB_OUTPUT"
             echo "::notice::$name@$version 已存在，跳过发布"
           else
             echo "published=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Publish (NPM_TOKEN secret, if configured)
-        if: steps.exists.outputs.published != 'true' && secrets.NPM_TOKEN != ''
-        run: npm publish --access public --tag "${{ inputs.dist_tag || 'latest' }}" --provenance
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-
-      - name: Publish (OIDC trusted publishing, no token)
-        if: steps.exists.outputs.published != 'true' && secrets.NPM_TOKEN == ''
-        run: npm publish --access public --tag "${{ inputs.dist_tag || 'latest' }}" --provenance
+      - name: Publish (OIDC trusted publishing)
+        if: steps.exists.outputs.published == 'false'
+        run: npm publish --access public --tag "$DIST_TAG" --provenance
 
       - name: Summary
+        if: always()
         run: |
-          name=$(node -p "require('./package.json').name")
-          version=$(node -p "require('./package.json').version")
           {
             echo "### npm launcher"
             echo ""
-            echo "- package: \`$name@$version\`"
-            echo "- dist-tag: \`${{ inputs.dist_tag || 'latest' }}\`"
-            echo "- registry: https://www.npmjs.com/package/$name"
+            echo "- package: \`${{ steps.exists.outputs.name }}@${{ steps.exists.outputs.version }}\`"
+            echo "- dist-tag: \`$DIST_TAG\`"
+            echo "- already published: \`${{ steps.exists.outputs.published }}\`"
+            echo "- registry: https://www.npmjs.com/package/${{ steps.exists.outputs.name }}"
           } >> "$GITHUB_STEP_SUMMARY"
