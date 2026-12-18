@@ -56,8 +56,8 @@
 | `matplotlib` | ⚠️ 自定义许可证（PSF 派生，**不在白名单**） | 23,562 | **不引入** | 改为自己生成 SVG/HTML，规避许可证问题 |
 | `memray` | Apache-2.0 | 15,458 | 不适用 | 仅支持 Linux |
 | `speedscope` | MIT | 6,793 | 不引入 | 只作为「用户点开看」的外部链接，不是依赖 |
-| `inferno` | MIT OR Apache-2.0（上游声明；未引入故未独立核验） | 2,188 | 不引入 | Rust 工具，写 SVG 不需要 |
-| `krabsetw` | ⚠️ GitHub 报 NOASSERTION | 822 | 不引入 | 我们不自建 ETW consumer |
+| `inferno` | **CDDL**（`repos/jonhoo/inferno/license` 原文：Common Development and Distribution License；2026-12-18 核实） | 2,187 | ❌ 不引入 | 白名单外（此前误记为 MIT/Apache 双许可） |
+| `krabsetw` | MIT（LICENSE 原文；GitHub 未自动识别） | 825 | 不引入 | 我们不自建 ETW consumer（2026-12-18 核实） |
 | `memray` 之外的 Python 内存工具 | — | — | — | 见上 |
 
 ## E. 被政策**直接卡掉**
