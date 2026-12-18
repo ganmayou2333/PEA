@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## 未发布 — 许可证变更为 GPL-3.0-or-later（2026-12-18）
+
+- **PEA 自身许可从 MIT 改为 GPL-3.0-or-later**（GNU GPL v3 or later）。`LICENSE`（GPL-3.0 全文 + 版权声明）、`pyproject.toml`、`npm/package.json`、`README.md`、`docs/index.html` 徽章同步。
+- 已发布的 `@hikarifly/pea@0.2.0-dev.0 / dev.1` 保持 MIT（已分发副本不可撤回）；npm 新版本 `0.2.0-dev.2` 起为 GPL-3.0-or-later。
+- 第三方引入政策从「宽松白名单」改为「**GPL-3.0-or-later 兼容**」：新增可组合 GPL-3.0 / LGPL-3.0；AGPL-3.0、MPL-2.0 需单独评审；GPL-2.0-only、CDDL、PolyForm Shield、CC BY-NC-SA、无许可证、许可不明 仍禁止。见 `docs/licensing.md`、新增 `docs/adr/0006-relicense-gpl-3.0-or-later.md`（ADR-0005 标记 superseded）；`docs/design.md` 决策 21 修订。
+- `docs/tuning-oss-candidates.md`：按新政策重算——GPL-3.0 的 11 个调优项目可组合（Atlas / g-helper / optimizer / optimizerDuck / memreduct / windhawk / bleachbit / LenovoLegionToolkit / sparkle / intel-undervolt / stutter-guard），AGPL-3.0 的 privacy.sexy 需整体按 AGPL；其余仍排除。
+
 ## 0.2.0.dev0 — ETW 提权链路与环境归因（2026-12-12）
 
 主题：把「原生进程采不到」这件事从「需要管理员，算了」变成一条**能走通、且说实话**的链路，

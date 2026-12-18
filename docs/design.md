@@ -84,7 +84,7 @@ PEA 是分析层，它的数据来自这五个来源。**四种传输、两种�
 | # | 决策 | 为什么 |
 |---|---|---|
 | 20 †(17) | 允许基于 GitHub 开源项目二次改写 | 减少重复造轮子 |
-| 21 †(18) | 许可证**一概白名单**：MIT / Apache-2.0 / BSD-2 / BSD-3 / ISC / 0BSD / Unlicense / PSF。GPL / AGPL / LGPL / SSPL / BUSL / Elastic 一律不碰，**作为依赖也不行** | 见 ADR-0005 |
+| 21 †(18) | **（2026-12-18 修订）PEA 自身改为 GPL-3.0-or-later**。第三方只收与 GPL-3.0-or-later 兼容的许可：MIT / Apache-2.0 / BSD / ISC / 0BSD / Unlicense / PSF / GPL-3.0 / LGPL-3.0；AGPL-3.0、MPL-2.0 需单独评审；GPL-2.0-only、CDDL、PolyForm Shield、CC BY-NC-SA、无许可证 仍禁止 | 见 ADR-0006（取代 ADR-0005 的白名单部分） |
 | 22 †(19) | star ≥ 1000；或 ≥ 300 且近 180 天有提交；archived 不选。≤200 行算法片段不卡 star，只查许可证与溯源 | 单一阈值会误杀小而精的工具 |
 | 23 | 溯源：每个项目在 `docs/third-party-inventory.md` 与 `THIRD_PARTY_NOTICES.md` 留 repo + commit + 许可证 + 改动摘要 | 可审计 |
 | 24 †(复用形式) | 三档优先：原样依赖/子进程 > fork 到 `vendor/<name>/` pin commit > 绝不贴进 `src/pea/` 主包 | 降低上游漂移与许可证污染风险 |

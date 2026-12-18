@@ -1,8 +1,8 @@
 {
   "name": "@hikarifly/pea",
-  "version": "0.2.0-dev.1",
+  "version": "0.2.0-dev.2",
   "description": "PEA — Windows 性能分析 MCP 服务器（npx 启动器）",
-  "license": "MIT",
+  "license": "GPL-3.0-or-later",
   "type": "commonjs",
   "bin": {
     "pea": "bin/pea.js"

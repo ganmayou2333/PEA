@@ -1,8 +1,9 @@
 # 系统调优 / 系统优化开源项目：预选与排除清单
 
 > 采样日期：**2026-12-18**。star / license / 最近推送来自 GitHub API（`repos/{owner}/{repo}` 与 `/license` 原文核实）。
+> **2026-12-18 更新**：PEA 自身许可已由 MIT 改为 **GPL-3.0-or-later**（ADR-0006）。§2.1 的放行列已按新政策重算；§1 预选项不变。
 > 目的：为 PEA 的「系统调优」方向建立候选池与排除记录。**这是候选清单，不是依赖清单**——目前没有采纳任何新依赖。
-> 判定门槛沿用 [`licensing.md`](./licensing.md)：许可证白名单（MIT / Apache-2.0 / BSD-2 / BSD-3 / ISC / 0BSD / Unlicense / PSF）；
+> 判定门槛沿用 [`licensing.md`](./licensing.md)：原按 MIT 时期的白名单（MIT / Apache-2.0 / BSD-2 / BSD-3 / ISC / 0BSD / Unlicense / PSF）登记；**2026-12-18 起 PEA 为 GPL-3.0-or-later，可组合的许可见 §2.1 第三列与 §4**；
 > star ≥ 1000，或 ≥ 300 且近 180 天有推送；archived 不选。
 > 额外维度：**MCP 契合度** —— 是否有 CLI / 可脚本化 / 已有 MCP 接口。
 >
@@ -47,9 +48,11 @@
 
 ## 2. 排除项
 
-### 2.1 许可证不合规（**现行 MIT 政策下排除**；第三列是「若 PEA 转 AGPL-3.0」后的变化）
+> 归类按登记时的 MIT 政策。2026-12-18 起 GPL-3.0 项在许可上已放开（见 §2.1 第三列 / §4）——但它们仍不在「预选项」，因为 MCP 可用性低（多为 GUI / 系统镜像）。
 
-| 项目 | ★ | 许可证 | 若转 AGPL | 原因 / 备注 |
+### 2.1 许可证不合规（按 2026-12-18 前的 MIT 政策排除；第三列是「**GPL-3.0-or-later 政策下**」的状态）
+
+| 项目 | ★ | 许可证 | GPL-3.0-or-later 下 | 原因 / 备注 |
 |---|---:|---|---|---|
 | [Atlas-OS/Atlas](https://github.com/Atlas-OS/Atlas) | 22,660 | GPL-3.0 | ✅ 可组合 | 整套精简优化版 Windows 修改（不是可插入 MCP 的组件） |
 | [hellzerg/optimizer](https://github.com/hellzerg/optimizer) | 18,823 | GPL-3.0 | ✅ 可组合 | C# GUI，The Optimizer |
@@ -58,7 +61,7 @@
 | [henrypp/memreduct](https://github.com/henrypp/memreduct) | 11,724 | GPL-3.0 | ✅ 可组合 | 内存清理托盘工具 |
 | [ramensoftware/windhawk](https://github.com/ramensoftware/windhawk) | 10,622 | GPL-3.0 | ✅ 可组合 | Windows 程序定制平台 |
 | [bleachbit/bleachbit](https://github.com/bleachbit/bleachbit) | 7,827 | GPL-3.0 | ✅ 可组合 | 系统清理（有 CLI） |
-| [undergroundwires/privacy.sexy](https://github.com/undergroundwires/privacy.sexy) | 6,223 | AGPL-3.0 | ✅ 可组合 | 隐私 tweak 脚本生成器（Web） |
+| [undergroundwires/privacy.sexy](https://github.com/undergroundwires/privacy.sexy) | 6,223 | AGPL-3.0 | ⚠️ 可组合，但整体须按 AGPL-3.0 分发 | 隐私 tweak 脚本生成器（Web） |
 | [LenovoLegionToolkit-Team/LenovoLegionToolkit](https://github.com/LenovoLegionToolkit-Team/LenovoLegionToolkit) | 2,849 | GPL-3.0 | ✅ 可组合 | 联想拯救者工具（旧仓库已归档） |
 | [thedogecraft/sparkle](https://github.com/thedogecraft/sparkle) | 2,204 | GPL-3.0 | ✅ 可组合 | Windows debloat + optimize（TS） |
 | [kitsunyan/intel-undervolt](https://github.com/kitsunyan/intel-undervolt) | 1,110 | GPL-3.0 | ✅ 可组合 | Linux Intel 降压工具（与 Windows 无关） |
@@ -88,8 +91,8 @@ PEA 的 `hardware_sensors` 上游 `asus-readonly-mcp`（`G:\Ghelperwork\asus-rea
 **含义**
 
 - 「读 GPL-3.0 项目理解硬件/系统接口事实 → 自己重写实现」这条路**已经走通一次**；这是先例，不是把 G-Helper 变成依赖。
-- `seerge/g-helper` 本体仍留在排除项（GPL-3.0，现行白名单外）；PEA 不直接连它，而是连 `asus-readonly-mcp` 的只读 MCP。
-- 若以后要借鉴其他 GPL 调优项目，沿用同一原则：**只取接口事实，重新实现，不复制代码，文档保留 provenance**；或按 §4 迁 AGPL。
+- `seerge/g-helper` 本体仍是 GPL-3.0：2026-12-18 后许可证上可组合了，但 PEA 不直接连它，而是连 `asus-readonly-mcp` 的只读 MCP（§1 预选项不变）。
+- 以后要借鉴其他 GPL 调优项目，也可以沿用同一原则：**只取接口事实，重新实现，不复制代码，文档保留 provenance**（GPL-3.0-or-later 之下直接组合也可行）。
 
 ### 2.2 归档 / 不活跃（即使许可证合规也排除）
 
@@ -131,16 +134,14 @@ PEA 的 `hardware_sensors` 上游 `asus-readonly-mcp`（`G:\Ghelperwork\asus-rea
 
 ---
 
-## 4. AGPL 情景小结
+## 4. 许可证变更记录（2026-12-18：MIT → GPL-3.0-or-later）
 
-- **若 PEA 改为 AGPL-3.0**：上表 2.1 中 GPL-3.0 / AGPL-3.0 的 12 个项目可组合（连带 `Atlas`、`g-helper`、`optimizer`、`privacy.sexy` 等），但：
-  - 它们大多是大块 GUI / 系统镜像 / 托盘工具，**不能直接变成 MCP 工具**；MCP 可编排的仍是 MIT 的 PowerShell 系。
-  - GPL-2.0（ExplorerPatcher、CoreFreq、LenovoLegionLinux、VerySleepy）仍不兼容；
-    PolyForm Shield（Winhance）、CC BY-NC-SA（CoreCycler）、无许可证、许可不明（FanControl）仍不可用。
-  - MPL-2.0（LibreHardwareMonitor）需逐案确认兼容声明。
-- 已发布的 `@hikarifly/pea@0.2.0-dev.0 / dev.1` 保持 MIT（已分发副本不可撤回）；新版本才可转 AGPL。
-- **当前决定：未迁移 AGPL**，继续按 [`licensing.md`](./licensing.md) 白名单执行。本清单待你审核后决定下一步。
-- 注：PEA 现在已经**间接**受益于 G-Helper 的知识（经 MIT 的 asus-readonly-mcp，见 §2.1.1），而 PEA 自身仍是 MIT。
+- **决定**：PEA 自身由 MIT 改为 **GPL-3.0-or-later**（不是 AGPL；见 ADR-0006）。§2.1 第三列已按新政策更名为「GPL-3.0-or-later 下」。
+- **放开**：§2.1 里 **GPL-3.0 的 11 个项目**（Atlas、hellzerg/optimizer、g-helper、optimizerDuck、memreduct、windhawk、bleachbit、LenovoLegionToolkit、sparkle、intel-undervolt、stutter-guard）现在可以合法组合；**AGPL-3.0 的 `privacy.sexy`** 可组合但整体须按 AGPL-3.0 分发（需单独评审）。
+- **仍不可**：GPL-2.0-only（ExplorerPatcher、CoreFreq、LenovoLegionLinux、VerySleepy）；PolyForm Shield（Winhance）、CC BY-NC-SA（CoreCycler）、无许可证（LiteMonitor、SophiApp、PC-Optimization-Hub）、许可不明（FanControl）、CDDL（inferno）。MPL-2.0（LibreHardwareMonitor）需逐案确认。
+- **许可放开 ≠ 适合 MCP**：这些 GPL-3.0 项目大多是大块 GUI / 系统镜像 / 托盘工具，不能直接变成 MCP 工具；MCP 可编排的仍是 §1 那些 MIT 的 PowerShell 系（**预选项不变**）。
+- 已发布的 `@hikarifly/pea@0.2.0-dev.0 / dev.1` 仍是 MIT（已分发副本不可撤回）；npm 新版本 **0.2.0-dev.2** 起为 GPL-3.0-or-later；`pyproject.toml` 的 Python 包许可同步改为 GPL-3.0-or-later。
+- 注：PEA 已**间接**受益于 G-Helper 的知识（经 MIT 的 asus-readonly-mcp，见 §2.1.1）；那是「读 GPL 项目、独立重写」的先例，不是复制代码。
 
 ---
 

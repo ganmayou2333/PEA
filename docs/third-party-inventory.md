@@ -1,6 +1,6 @@
 # 第三方清单（待审核）
 
-> 采样日期：2026-12-12
+> 采样日期：2026-12-12。**2026-12-18 许可证变更注记**：PEA 自身改为 GPL-3.0-or-later，第三方政策改为 GPL 兼容（见 licensing.md / ADR-0006）。本表的“禁用/白名单外”判断是按当时 MIT 政策记录的；按新政策：AGPL-3.0 需单独评审（组合后整体 AGPL），GPL-2.0-only 仍禁用，MPL-2.0 需逐案确认。已引入的 A/B/C 组均为宽松许可，不受影响。
 > 数据来源：GitHub 仓库页面实测（`stargazerCount` + 许可证字段 + commits atom）。
 > 许可证以**已安装包的元数据**（`importlib.metadata`）为准；star 取自 GitHub 仓库页面。
 > 未引入的项目（numpy/inferno）只记录上游声明，未做独立核验——它们不是依赖，不影响构建。
@@ -64,8 +64,8 @@
 
 | 项目 | 许可证 | star | 结论 | 说明 |
 |---|---|---|---|---|
-| `fox-it/dissect` | **AGPL-3.0** | 高 | ❌ 禁用 | ETW/注册表取证解析很强，但 AGPL 传染，白名单外 |
-| `pdbparse` | **GPL-2.0** | — | ❌ 禁用 | PDB 解析走 `DbgHelp` 系统 API 代替 |
+| `fox-it/dissect` | **AGPL-3.0** | 高 | ⚠️ 未引入（新政策需单独评审） | ETW/注册表取证解析很强；GPL-3.0-or-later 下组合会使整体受 AGPL-3.0 约束 |
+| `pdbparse` | **GPL-2.0** | — | ❌ 禁用（GPL-2.0-only 与 GPL-3.0 不兼容） | PDB 解析走 `DbgHelp` 系统 API 代替 |
 | `brendangregg/FlameGraph` | ⚠️ **未检测到许可证** | 19,872 | ❌ 禁用 | 无许可证 = 默认保留所有权利；SVG 自己写 |
 | `tjguk/wmi` | ⚠️ 未检测到许可证 | 129 | ❌ 禁用 | 另外 2020 年后无提交，star 也不达标 |
 | `hypothesis` | MPL-2.0 | 高 | ❌ 禁用 | 不在白名单（dev 依赖也不用） |

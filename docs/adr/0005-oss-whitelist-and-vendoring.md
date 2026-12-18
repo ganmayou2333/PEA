@@ -1,5 +1,7 @@
 # 开源复用：许可证白名单 + vendor 三档
 
+> **Status: superseded（许可证部分）by [ADR-0006](./0006-relicense-gpl-3.0-or-later.md)（2026-12-18）。** 本文保留当时的决定原文；star 门槛、复用三档、溯源要求继续有效。
+
 PEA 允许基于 GitHub 开源项目二次改写，以减少重复造轮子。但复用必须可审计：
 
 - **许可证一概白名单**：只准 MIT / Apache-2.0 / BSD-2 / BSD-3 / ISC / 0BSD / Unlicense / PSF。GPL / AGPL / LGPL / SSPL / BUSL / Elastic 一律不碰，**作为 pip 依赖也不行**。

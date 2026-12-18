@@ -130,5 +130,6 @@ v0.1  open_target / close_target / capture_cpu_profile / hotspots / call_tree
 
 ## 许可证
 
-PEA 自身以 [MIT](./LICENSE) 发布。它调用的外部工具与上游服务保持各自的许可证，
-清单见 [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md) 与 [docs/licensing.md](./docs/licensing.md)。
+PEA 自身自 2026-12-18 起以 **[GPL-3.0-or-later](./LICENSE)**（GNU General Public License v3.0 or later）发布；
+此前已发布的版本（含 npm 上的 `@hikarifly/pea@0.2.0-dev.0 / dev.1`）保持 MIT。
+它调用的外部工具与上游服务保持各自的许可证，清单见 [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md) 与 [docs/licensing.md](./docs/licensing.md)。

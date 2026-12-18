@@ -71,3 +71,7 @@ npx -y @hikarifly/pea version
 ```bash
 npm trust github @hikarifly/pea --file npm-publish.yml --repo ganmayou2333/PEA --allow-publish
 ```
+
+## License
+
+GPL-3.0-or-later（`0.2.0-dev.2` 起；此前发布的 `0.2.0-dev.0 / dev.1` 保持 MIT）。
