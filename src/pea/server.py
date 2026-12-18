@@ -14,6 +14,7 @@ from pea.mcp_tools import (
     history,
     maintenance,
     targets,
+    tuning,
     verdict,
     workflow,
 )
@@ -28,6 +29,7 @@ _MODULES = (
     export,
     workflow,
     maintenance,
+    tuning,
 )
 
 INSTRUCTIONS = """PEA 是 Windows 性能分析服务器。工作方式：
@@ -40,6 +42,9 @@ INSTRUCTIONS = """PEA 是 Windows 性能分析服务器。工作方式：
 
 原生进程要函数级热点，先提权采集 ETL（scripts/etw_capture.ps1 或 pea etw-capture），
 再用 import_cpu_profile 解析；没有栈时会退回逐进程 CPU 占比，并明确写在 unknowns 里。
+
+系统调优用 tuning_catalog / tuning_audit：只读检查（注册表/电源计划/启动项）并给建议，
+PEA 不会改任何设置；ok / differs / unknown / info 四态，读不到就是 unknown。
 
 硬约束：不做破坏性操作（不杀进程、不挂起、不改优先级、不注入、不改注册表）；
 不自己解析 .etl；证据不足就说证据不足。

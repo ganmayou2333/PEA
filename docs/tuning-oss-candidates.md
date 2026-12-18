@@ -2,6 +2,7 @@
 
 > 采样日期：**2026-12-18**。star / license / 最近推送来自 GitHub API（`repos/{owner}/{repo}` 与 `/license` 原文核实）。
 > **2026-12-18 更新**：PEA 自身许可已由 MIT 改为 **GPL-3.0-or-later**（ADR-0006）。§2.1 的放行列已按新政策重算；§1 预选项不变。
+> **落地（2026-12-18）**：§1 的 10 个预选项目已登记为 PEA 的 `tuning_catalog` / `tuning_audit` 两个只读工具的知识来源（`SOURCES`；14 个检查项，当前引用其中 7 个——RemoveWindowsAI / BCUninstaller / nvidiaProfileInspector 已登记但暂无检查项引用；见 [`tools.md`](./tools.md) §11 与 `src/pea/tuning.py`）。只借 tweak 思路、注册表位置与只读探测方法，不复制代码、不引入依赖；PEA 不改系统。
 > 目的：为 PEA 的「系统调优」方向建立候选池与排除记录。**这是候选清单，不是依赖清单**——目前没有采纳任何新依赖。
 > 判定门槛沿用 [`licensing.md`](./licensing.md)：原按 MIT 时期的白名单（MIT / Apache-2.0 / BSD-2 / BSD-3 / ISC / 0BSD / Unlicense / PSF）登记；**2026-12-18 起 PEA 为 GPL-3.0-or-later，可组合的许可见 §2.1 第三列与 §4**；
 > star ≥ 1000，或 ≥ 300 且近 180 天有推送；archived 不选。
@@ -31,7 +32,7 @@
 
 - 可直接被 MCP 编排（有脚本/CLI）：`Win11Debloat`、`RemoveWindowsAI`、`Sophia-Script`、`simeononsecurity/…`、`BCUninstaller`。
 - 只能当知识来源 / 借鉴：`GamingPCSetup`、`nvidiaProfileInspector`、`winutil`、`Bloatynosy`。
-- 全部是 MIT 或 Apache-2.0，**在现 MIT 政策下可合法借鉴/集成**。
+- 全部是 MIT 或 Apache-2.0；**在现行 GPL-3.0-or-later 政策下可合法借鉴/集成**（PEA 自身自 2026-12-18 起为 GPL-3.0-or-later，见 ADR-0006；借鉴/引用时仍须遵守各项目 MIT / Apache-2.0 的署名等条款）。
 
 ### 1.1 未达 star 门槛（可作参考，不作为依赖）
 
@@ -139,7 +140,7 @@ PEA 的 `hardware_sensors` 上游 `asus-readonly-mcp`（`G:\Ghelperwork\asus-rea
 - **决定**：PEA 自身由 MIT 改为 **GPL-3.0-or-later**（不是 AGPL；见 ADR-0006）。§2.1 第三列已按新政策更名为「GPL-3.0-or-later 下」。
 - **放开**：§2.1 里 **GPL-3.0 的 11 个项目**（Atlas、hellzerg/optimizer、g-helper、optimizerDuck、memreduct、windhawk、bleachbit、LenovoLegionToolkit、sparkle、intel-undervolt、stutter-guard）现在可以合法组合；**AGPL-3.0 的 `privacy.sexy`** 可组合但整体须按 AGPL-3.0 分发（需单独评审）。
 - **仍不可**：GPL-2.0-only（ExplorerPatcher、CoreFreq、LenovoLegionLinux、VerySleepy）；PolyForm Shield（Winhance）、CC BY-NC-SA（CoreCycler）、无许可证（LiteMonitor、SophiApp、PC-Optimization-Hub）、许可不明（FanControl）、CDDL（inferno）。MPL-2.0（LibreHardwareMonitor）需逐案确认。
-- **许可放开 ≠ 适合 MCP**：这些 GPL-3.0 项目大多是大块 GUI / 系统镜像 / 托盘工具，不能直接变成 MCP 工具；MCP 可编排的仍是 §1 那些 MIT 的 PowerShell 系（**预选项不变**）。
+- **许可放开 ≠ 适合 MCP**：这些 GPL-3.0 项目大多是大块 GUI / 系统镜像 / 托盘工具，不能直接变成 MCP 工具；MCP 可编排的仍是 §1 那批预选项目（以 MIT 的 PowerShell 脚本为主，另有 Apache-2.0 的 BCUninstaller；**预选项不变**）。
 - 已发布的 `@hikarifly/pea@0.2.0-dev.0 / dev.1` 仍是 MIT（已分发副本不可撤回）；npm 新版本 **0.2.0-dev.2** 起为 GPL-3.0-or-later；`pyproject.toml` 的 Python 包许可同步改为 GPL-3.0-or-later。
 - 注：PEA 已**间接**受益于 G-Helper 的知识（经 MIT 的 asus-readonly-mcp，见 §2.1.1）；那是「读 GPL 项目、独立重写」的先例，不是复制代码。
 

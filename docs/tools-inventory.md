@@ -6,7 +6,7 @@
 > python scripts/gen_tools_doc.py
 > ```
 >
-> 版本：`pea 0.2.0.dev0`　工具数：**20**　来源：`build_server().list_tools()`（代码里实际注册的定义，不是文档手写）
+> 版本：`pea 0.2.0.dev0`　工具数：**22**　来源：`build_server().list_tools()`（代码里实际注册的定义，不是文档手写）
 
 签名一栏由 `input_schema` 反推：无默认值=必填，有默认值=可选。
 「标注」来自 MCP `ToolAnnotations`，客户端可据此决定是否提示用户。
@@ -24,6 +24,7 @@
 | 产物 | 1 | `export_report` |
 | 剧本 | 2 | `workflow_list`、`workflow_render` |
 | 维护 | 1 | `doctor` |
+| 系统调优 | 2 | `tuning_catalog`、`tuning_audit` |
 
 ## 目标与会话
 
@@ -89,3 +90,10 @@
 | 工具 | 签名 | 作用 | 标注 |
 |---|---|---|---|
 | `doctor` | `(fix=false)` | 检查运行环境：外部工具、上游服务、ETW 遗留会话、目录可写性。 | 只读 |
+
+## 系统调优
+
+| 工具 | 签名 | 作用 | 标注 |
+|---|---|---|---|
+| `tuning_catalog` | `(category="all")` | 列出 PEA 内置的系统调优检查项、出处与建议（只读，不含实时读数）。 每个检查项来自「预选开源项目」的 tweak 知识（Win11Debloat / winutil / Sophia-Script / GamingPCSetup 等）。PEA 只给建议，不会改注册表或服务。 | 只读 |
+| `tuning_audit` | `(category="all")` | 只读审计当前 Windows 的调优状态并给建议（不修改任何设置）。 逐项状态：ok（已符合建议）/ differs（与建议不同，附文字建议）/ unknown（读不到，不下结论）/ info（仅报告，不判对错）。 每次调用产生一条 tuning.audit Evidence，可引用与追溯。 | 只读 |

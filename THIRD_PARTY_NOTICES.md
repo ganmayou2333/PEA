@@ -72,13 +72,32 @@ PEA 自身代码为本项目所有，自 **2026-12-18** 起以 **GPL-3.0-or-late
 | nvidia-app MCP | 厂商客户端（专有，`127.0.0.1:13508`） | GPU/游戏侧状态；规划中 |
 | GamePP（游戏加加） | 第三方软件；PEA 只读其 SQLite 数据文件 | 不含任何 GamePP 代码或二进制 |
 
-## 许可证已排除的候选
+## 许可证已排除的候选（按 2026-12-18 前 MIT 政策 / 现行政策见 docs/licensing.md）
 
 | 项目 | License | 结论 |
 |---|---|---|
-| fox-it/dissect | AGPL-3.0 | ❌ 白名单外 |
-| pdbparse | GPL-2.0 | ❌ 白名单外 |
-| hypothesis | MPL-2.0 | ❌ 白名单外 |
+| fox-it/dissect | AGPL-3.0 | ⚠️ 未引入（GPL-3.0-or-later 下需单独评审） |
+| pdbparse | GPL-2.0 | ❌ 禁用（GPL-2.0-only 与 GPL-3.0 不兼容） |
+| hypothesis | MPL-2.0 | ❌ 未引入（MPL-2.0 需逐案确认兼容声明） |
 | brendangregg/FlameGraph | 未检测到许可证 | ❌ 默认保留所有权利 |
 | tjguk/wmi | 未检测到许可证 | ❌ 另加 star/活跃度不达标 |
-| matplotlib | 自定义许可证 | ❌ 不在白名单（改用自写 SVG） |
+| matplotlib | 自定义许可证 | ❌ 未引入（改用自写 SVG） |
+
+## 系统调优知识来源（预选开源项目，未分发其代码）
+
+`src/pea/tuning.py` 的检查项以 `docs/tuning-oss-candidates.md` 的预选项为蓝本——只借鉴 tweak 思路、注册表位置与只读探测方法，**不拷贝代码、不随 PEA 分发**，也不作为依赖。
+
+`SOURCES` 登记全部 10 个项目（9 个 MIT + 1 个 Apache-2.0）；当前 14 个检查项只引用其中 7 个。「已引用」表示该项目的知识出现在对应检查项的 `sources` 中；「暂无检查项引用」的 3 个项目仅登记在 `SOURCES`，会出现在 `tuning_catalog` 的顶层 `sources` 元数据里，但不在任何检查项的 `sources` 中，也不会出现在 `tuning_audit` 的 `sources` 里。
+
+| 项目 | License | 当前在检查项中的用途 |
+|---|---|---|
+| Raphire/Win11Debloat | MIT | 已引用：游戏模式、Game DVR、鼠标加速、透明效果、VisualFXSetting、窗口动画、后台应用、SysMain、DiagTrack |
+| ChrisTitusTech/winutil | MIT | 已引用：Game DVR、透明效果、VisualFXSetting、窗口动画、后台应用、开机自启动项、DiagTrack |
+| farag2/Sophia-Script-for-Windows | MIT | 已引用：Game DVR、透明效果、VisualFXSetting、后台应用、开机自启动项、DiagTrack |
+| djdallmann/GamingPCSetup | MIT | 已引用：游戏模式、HAGS、鼠标加速、NetworkThrottlingIndex、当前电源计划、内存完整性 HVCI |
+| zoicware/RemoveWindowsAI | MIT | 已登记在 `SOURCES`，暂无检查项引用（AI 组件清理不在当前 14 项内） |
+| simeononsecurity/Windows-Optimize-Harden-Debloat | MIT | 已引用：SysMain、DiagTrack |
+| builtbybel/Bloatynosy | MIT | 已引用：开机自启动项 |
+| BCUninstaller/Bulk-Crap-Uninstaller | Apache-2.0 | 已登记在 `SOURCES`，暂无检查项引用（卸载/清理不在当前 14 项内） |
+| Chuyu-Team/Dism-Multi-language（Dism++） | MIT | 已引用：开机自启动项 |
+| Orbmu2k/nvidiaProfileInspector | MIT | 已登记在 `SOURCES`，暂无检查项引用（驱动 profile 不在当前 14 项内） |

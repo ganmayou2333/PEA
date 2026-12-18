@@ -116,7 +116,7 @@ def main() -> int:
 
         tools = client.send("tools/list", {})
         names = {t["name"] for t in tools["result"]["tools"]}
-        check("tools/list = 20", len(names) == 20, sorted(names))
+        check("tools/list = 22", len(names) == 22, sorted(names))
         check("import_cpu_profile 已注册", "import_cpu_profile" in names, sorted(names))
 
         doc = client.call("doctor")["result"]["structuredContent"]
@@ -126,6 +126,15 @@ def main() -> int:
             doc.get("ok") is True and doc["data"]["etw"].get("ok") in (True, False),
             doc.get("code"),
         )
+
+        tun = client.call("tuning_audit", {"category": "gaming"})["result"]["structuredContent"]
+        check(
+            "tuning_audit（只读，无目标也可用）",
+            tun.get("ok") is True and tun["data"].get("read_only") is True,
+            tun.get("code"),
+        )
+        check("tuning_audit 产生证据", bool(tun.get("evidence_id")))
+        check("tuning_audit 不写系统", tun["data"]["policy"]["writes_performed"] is False)
 
         opened = client.call("open_target", {"kind": "machine"})
         payload = opened["result"]["structuredContent"]

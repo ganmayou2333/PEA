@@ -1,5 +1,27 @@
 # CHANGELOG
 
+## 未发布 — 系统调优只读检查（tuning_catalog / tuning_audit）（2026-12-18）
+
+按 `docs/tuning-oss-candidates.md` 的**预选开源项目**的 tweak 知识（`SOURCES` 登记 10 个 MIT / Apache-2.0 项目：9 MIT + 1 Apache-2.0；当前 14 个检查项引用其中 7 个，RemoveWindowsAI / BCUninstaller / NVIDIA Profile Inspector 已登记但暂无检查项引用），
+新增第 21、22 个 MCP 工具 —— **只读检查 + 文字建议，不写注册表、不改服务**（遵守「破坏写全禁」）。
+
+### 新增
+
+- `src/pea/tuning.py`：14 个调优检查项（gaming 6 / visual 3 / system 2 / services 2 / security 1），风险等级 low 11 / medium 2 / high 1；四态 `ok` / `differs` / `unknown` / `info`（仅 `tuning_audit` 评估，`tuning_catalog` 只列定义、不含实时读数）。
+  每项标注知识来源 id（`sources`；顶层 `sources` 给出 repo / url / license）、风险等级、注册表路径（`power_plan` / `startup_entries` 是只读探测项，没有注册表路径）；读不到或探测失败就是 `unknown`，不下结论（`startup_entries` 仅在全部来源都读不到时才是 `unknown`，部分来源读不到时仍为 `info`，但会标注结果可能不完整）。
+  - gaming：Game Mode、Game DVR（后台录制）、HAGS、鼠标加速、NetworkThrottlingIndex、当前电源计划（info）
+  - visual：透明效果、VisualFXSetting、MinAnimate
+  - system：后台应用、开机自启动项（info，Run 键 + 启动文件夹）
+  - services：SysMain、DiagTrack（均为 info：只报告启动类型，不判对错）
+  - security：内存完整性 HVCI（info，高风险安全取舍，不建议关）
+- `src/pea/mcp_tools/tuning.py`：`tuning_catalog(category="all")`（列检查项 + 出处 + 建议，不产生 Evidence）、`tuning_audit(category="all")`（只读审计，产生 `tuning.audit` Evidence，unknown 写入 unknowns，coverage 标 `writes_performed=false`）；均标注 `read_only_hint=true`，非法 `category` 返回 `invalid_argument`。
+- 新增 `tests/test_tuning.py`（23 个测试，含 1 组参数化：注册与只读标注、catalog/audit 的 category 过滤、四态、unknown → unknowns、probe 分支与失败、异常边界）；`tests/test_smoke.py` 登记新工具。
+- 文档同步：`docs/tools.md` 新增 §11 系统调优、`docs/tools-inventory.md` 重新生成（22 个工具）、`docs/design.md` §2.2.1、README、`docs/index.html`（22 个工具 + 调优两行）、GLOSSARY（Tuning Check）、THIRD_PARTY_NOTICES、`docs/tuning-oss-candidates.md` 标注已落地为知识来源。
+
+### 本机实测
+
+`tuning_audit("all")`：14 项 → `ok 4 / differs 3 / unknown 2 / info 5`（mouse_acceleration、transparency、window_animations 与建议不同；visual_fx、background_apps 读不到 → unknown）。
+
 ## 未发布 — 许可证变更为 GPL-3.0-or-later（2026-12-18）
 
 - **PEA 自身许可从 MIT 改为 GPL-3.0-or-later**（GNU GPL v3 or later）。`LICENSE`（GPL-3.0 全文 + 版权声明）、`pyproject.toml`、`npm/package.json`、`README.md`、`docs/index.html` 徽章同步。

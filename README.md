@@ -18,9 +18,9 @@ pea          分析层：性能证据与判定                    ← 本项目
 
 | 门禁 | 状态 |
 |---|---|
-| 设计契约（26 条决策 + 5 项默认参数） | ✅ 定稿 |
-| GLOSSARY（22 个术语） | ✅ 定稿 |
-| 5 份 ADR | ✅ 定稿 |
+| 设计契约（26 条决策 + 5 项默认参数 + 调优增补 T1–T4） | ✅ 定稿 |
+| GLOSSARY（21 个术语） | ✅ 定稿 |
+| 6 份 ADR（ADR-0001–0006） | ✅ 定稿 |
 | 第三方清单审核 | ✅ 通过（2026-12-12） |
 | 里程碑 1：骨架 + 18 个工具 + doctor + 协议冒烟 | ✅ 完成 |
 | 里程碑 2：GamePP SQLite 读取（会话列表 / 单场统计 / 帧分析 / 首条规则） | ✅ 完成 |
@@ -29,6 +29,8 @@ pea          分析层：性能证据与判定                    ← 本项目
 | 里程碑 5：跨证据时间窗关联（`stutter_with_heat`）+ `inconclusive` 三态判定 | ✅ 完成 |
 | 里程碑 6：`compare_profiles` 基准对比 + 报告内联 SVG（帧时间曲线、热点条形图） | ✅ 完成 |
 | 里程碑 7：ETW 提权采集链路（`etw-capture` / `import_cpu_profile`）+ 三条环境归因规则 | ✅ 完成（2026-12-12） |
+
+**2026-12-18 增补（未发布）**：新增第 21、22 个工具 `tuning_catalog` / `tuning_audit`（只读系统调优检查，14 项 / 5 类）；只给检查结果与文字建议，不写注册表、不改服务或电源计划。
 
 ## 快速开始
 
@@ -79,11 +81,12 @@ src/pea/
 ├── targets/          四类目标：活进程 / 产物文件 / 本机 / 游戏会话
 ├── providers/        能力探测与路由（缺什么、为什么缺，都要说清）
 ├── toolkits/detect.py 外部采集器与上游服务探测（含 ETW 遗留会话扫描）
-├── rules/            判定规则注册表（里程碑 1 为空，随分析层长出来）
+├── rules/            判定规则注册表（现有 6 条规则）
 ├── etw.py            ETL → CSV → StackSet（只编外层，自己不解析 .etl）
 ├── render/report.py  Markdown + 自包含 HTML（不依赖 matplotlib）
 ├── workflows.py      4 个引导剧本
-└── mcp_tools/        19 个工具的实现（按领域分文件）
+├── tuning.py         系统调优只读检查（14 项，读注册表/电源计划/启动项，不改系统）
+└── mcp_tools/        22 个工具的实现（按领域分文件）
 ```
 
 ## 先读什么
@@ -91,11 +94,11 @@ src/pea/
 按这个顺序读，三十分钟能理解全貌：
 
 1. [`GLOSSARY.md`](./GLOSSARY.md) —— 术语先对齐，否则后面全是歧义
-2. [`docs/design.md`](./docs/design.md) —— 26 条决策与理由，唯一的决策事实来源
+2. [`docs/design.md`](./docs/design.md) —— 26 条决策与理由 + §2.2.1 调优增补 T1–T4，唯一的决策事实来源
 3. [`docs/architecture.md`](./docs/architecture.md) —— 分层、数据流、Provider 路由、资源账本
-4. [`docs/tools.md`](./docs/tools.md) —— 23 个工具，v0.1 收 17 个
-5. [`docs/tools-inventory.md`](./docs/tools-inventory.md) —— **代码里实际注册的 20 个工具**（自动生成，可 `--check` 校验）
-6. [`docs/adr/`](./docs/adr/) —— 5 个「当时为什么这么选」
+4. [`docs/tools.md`](./docs/tools.md) —— 工具面清单（已实现 + 计划）
+5. [`docs/tools-inventory.md`](./docs/tools-inventory.md) —— **代码里实际注册的 22 个工具**（自动生成，可 `--check` 校验）
+6. [`docs/adr/`](./docs/adr/) —— 6 份 ADR：「当时为什么这么选」
 7. [`docs/licensing.md`](./docs/licensing.md) + [`docs/third-party-inventory.md`](./docs/third-party-inventory.md) —— 能引入什么、不能引入什么
 
 ## 不可协商的三条
@@ -114,7 +117,7 @@ v0.1  open_target / close_target / capture_cpu_profile / hotspots / call_tree
       验收：用真实对局端到端跑通一次诊断，产出带 Evidence ID 的 HTML 报告
 ```
 
-## 判定规则（v0.1）
+## 判定规则（6 条）
 
 | 规则 | 依赖证据 | 何时成立 |
 |---|---|---|

@@ -40,6 +40,8 @@ def test_tools_registered():
         "workflow_list",
         "workflow_render",
         "doctor",
+        "tuning_catalog",
+        "tuning_audit",
     }
     assert expected <= names, f"缺少工具：{expected - names}"
 
@@ -430,6 +432,7 @@ def test_tool_entrypoints_exist():
         history,
         maintenance,
         targets,
+        tuning,
         verdict,
         workflow,
     )
@@ -443,6 +446,7 @@ def test_tool_entrypoints_exist():
         (export, ("_export",)),
         (workflow, ("_render",)),
         (maintenance, ("_doctor",)),
+        (tuning, ("_catalog", "_audit")),
     ):
         for name in names:
             assert callable(getattr(module, name, None)), f"{module.__name__}.{name} 缺失"

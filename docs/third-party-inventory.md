@@ -84,3 +84,20 @@
 E:/Python314/python.exe .scratch/gh2.py     # 产出 gh2.json
 E:/Python314/python.exe .scratch/gh3.py     # 补许可证
 ```
+
+## H. 系统调优知识来源（2026-12-18；预选开源项目，未引入代码、非依赖）
+
+`src/pea/tuning.py` 的 14 个只读检查项以 `docs/tuning-oss-candidates.md` §1 的预选项为知识蓝本（tweak 思路 + 注册表位置事实）；详尽出处见 `THIRD_PARTY_NOTICES.md`。
+
+| 项目 | 许可证 | 状态 |
+|---|---|---|
+| Raphire/Win11Debloat | MIT | 已引用（gaming / visual / system / services 多项） |
+| ChrisTitusTech/winutil | MIT | 已引用（game_dvr / transparency / visual_fx / window_animations / background_apps / diagtrack / startup） |
+| farag2/Sophia-Script-for-Windows | MIT | 已引用（同上多项） |
+| djdallmann/GamingPCSetup | MIT | 已引用（gaming 多项 / memory_integrity） |
+| simeononsecurity/Windows-Optimize-Harden-Debloat | MIT | 已引用（services：SysMain / DiagTrack） |
+| builtbybel/Bloatynosy | MIT | 已引用（startup_entries） |
+| Chuyu-Team/Dism-Multi-language（Dism++） | MIT | 已引用（startup_entries） |
+| zoicware/RemoveWindowsAI | MIT | 仅登记未引用（AI 组件清理，未纳入检查项） |
+| BCUninstaller/Bulk-Crap-Uninstaller | Apache-2.0 | 仅登记未引用（卸载/清理） |
+| Orbmu2k/nvidiaProfileInspector | MIT | 仅登记未引用（驱动 profile） |

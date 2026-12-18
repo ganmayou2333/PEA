@@ -65,6 +65,7 @@ pea/
 │   ├── tools.md
 │   ├── licensing.md
 │   ├── third-party-inventory.md
+│   ├── tuning-oss-candidates.md  调优预选/排除清单
 │   └── adr/
 ├── src/pea/
 │   ├── __main__.py            命令行入口（pea mcp / pea doctor / pea selftest）
@@ -77,6 +78,7 @@ pea/
 │   ├── artifacts.py           Artifact 落盘与元数据
 │   ├── analysis/              折栈、聚合、统计（纯函数，可离线测）
 │   ├── rules/                 Rule 与 Verdict
+│   ├── tuning.py              系统调优只读检查（14 项，不写系统）
 │   ├── render/                SVG/HTML 与标准格式导出
 │   └── mcp_tools/             工具定义（一域一文件）
 ├── vendor/                    仅在需要改写第三方时创建
@@ -139,7 +141,7 @@ Resource { id, kind, owner(pid|session_name|path), started_at, expected_stop, re
 
 | 分类 | 工具 | MCP annotation |
 |---|---|---|
-| 纯读 | `hotspots` `thread_states` `compare_profiles` `diagnose` | `readOnlyHint: true` |
+| 纯读 | `hotspots` `thread_states` `compare_profiles` `diagnose` · `tuning_catalog` `tuning_audit` | `readOnlyHint: true` |
 | 改系统状态但可回收 | `capture_*` `open_target(launch=…)` | `readOnlyHint: false`, `destructiveHint: false` |
 | 释放资源 | `close_target` | `readOnlyHint: false`, `destructiveHint: false` |
 

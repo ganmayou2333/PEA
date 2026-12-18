@@ -30,6 +30,7 @@ CATEGORY_TITLES = {
     "export": "产物",
     "workflow": "剧本",
     "maintenance": "维护",
+    "tuning": "系统调优",
 }
 
 ANNOTATION_LABELS = {

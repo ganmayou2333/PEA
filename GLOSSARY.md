@@ -84,6 +84,10 @@ _Avoid_: 依赖、插件、外部服务
 给 agent 的一组有序建议——该按什么顺序调用哪些工具；本身不做分析，也不产生 Evidence。
 _Avoid_: 流程、流水线、pipeline
 
+**Tuning Check**（调优检查项）:
+一条只读的调优观察（由 `tuning_audit` 评估；`tuning_catalog` 只列定义与出处）：读一个（组）注册表值，或只读探测电源计划 / 自启动项，与建议值比较得到 `ok` / `differs`；没有建议期望值的只报告（`info`），读不到或探测失败标为 `unknown` 且不下结论（记入 Evidence 的 `unknowns`；自启动项探测部分来源读不到时仍为 `info`，但标注结果可能不完整）。知识来自预选开源项目；PEA 只报告并给文字建议，不写系统。
+_Avoid_: 优化、修复（PEA 不执行应用）；Rule、Verdict（Tuning Check 不是判定规则，不产生判定结论）
+
 ### 第三方来源
 
 **Dependency**:

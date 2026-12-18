@@ -1,11 +1,11 @@
-# PEA 工具面（v0.1）
+# PEA 工具面
 
 约定：
 
 - 工具名不加前缀，MCP server 名 `pea` 即命名空间（与 REA 的 `open_binary` 一致）。
 - 每个工具返回 `{ ok, code?, data, evidence_id?, coverage?, unknowns[] }`；失败用 `code`（见 `design.md` §4），不用异常文本。
 - 大数据一律「摘要 + Evidence ID + 分页游标」，绝不整块返回。
-- 阶段列：`v0.1` 必做；`v0.2` 之后。
+- 阶段列：`v0.1` 必做；未标 ✅ 的 `v0.2` 是计划项；已落地的后续增补标 ✅ 与完成日期（不标 `v0.2`，以免与计划项混淆）。
 
 ## 1. 目标与会话
 
@@ -87,9 +87,36 @@
 |---|---|---|---|
 | `doctor` | `(fix=false)` | 检查 Toolkit 可用性、遗留 ETW 会话、孤儿进程、损坏 Artifact。`fix` 默认 false。 | v0.1 |
 
-## 11. 工具清单（20 个）
+## 11. 系统调优（只读检查）
 
-**实现状态（2026-12-12）**：20 个工具全部实现。里程碑 2 完成 GamePP 读取，里程碑 3 完成 CPU 采样
+以预选开源项目（Win11Debloat / winutil / Sophia Script / GamingPCSetup 等，见 [`tuning-oss-candidates.md`](./tuning-oss-candidates.md)）的 tweak 知识为蓝本。
+**只读**：只读注册表、只读查询电源计划（`powercfg /getactivescheme`）、只读枚举 Run 键与启动文件夹；只给检查结果与文字建议，不写注册表、不改服务或电源计划，也不调用调优工具的写操作。两个工具都不需要绑定目标。
+
+| 工具 | 签名 | 说明 | 阶段 |
+|---|---|---|---|
+| `tuning_catalog` | `(category="all")` | 列出内置调优检查项、出处与建议（不含实时读数，不产生 Evidence）。`category` ∈ `all`/`gaming`/`visual`/`system`/`services`/`security`；非法值返回 `invalid_argument`。 | ✅ 2026-12-18 |
+| `tuning_audit` | `(category="all")` | 只读审计当前调优状态：逐项 `ok` / `differs`（附建议）/ `unknown`（读不到不下结论）/ `info`（仅报告）。产生一条 `tuning.audit` Evidence，`unknown` 项写入 `unknowns`。 | ✅ 2026-12-18 |
+
+检查项共 14 个、5 个 category：`gaming` 6 / `visual` 3 / `system` 2 / `services` 2 / `security` 1；风险等级分 `low` / `medium` / `high`（low 11 / medium 2 / high 1）。
+
+- `gaming`（6）：Game Mode、Game DVR（后台录制）、HAGS、鼠标加速、NetworkThrottlingIndex、当前电源计划（`info`，只报告不改）。
+- `visual`（3）：透明效果、VisualFXSetting、MinAnimate（窗口动画）。
+- `system`（2）：后台应用、开机自启动项（`info`，只读枚举 Run 键 + 启动文件夹，不禁用任何项；全部来源都读不到时才是 `unknown`，部分来源读不到时仍为 `info`，但会标注结果可能不完整）。
+- `services`（2）：SysMain、DiagTrack（均为 `info`：只报告启动类型，不判对错、不给禁用建议）。
+- `security`（1）：内存完整性 HVCI（`info`，高风险安全取舍，不建议关闭）。
+
+四态只由 `tuning_audit` 给出：`ok` = 已符合建议；`differs` = 与建议不同，附 `advice`；`unknown` = 注册表值读不到（含读取异常）或探测失败/返回 `unknown`，附 `unknown_reason`，不下结论；`info` = 仅报告、无对错。`tuning_catalog` 只列定义、出处与建议，不含 `status` 或实时读数。
+
+知识来源：`SOURCES` 登记 10 个预选项目（9 个 MIT + 1 个 Apache-2.0）；每个检查项的 `sources` 引用其中若干 id，项目元数据（repo / url / license）放在返回值的顶层 `sources`。当前 14 个检查项引用了其中 7 个：Win11Debloat、winutil、Sophia Script、GamingPCSetup、simeononsecurity、Bloatynosy、Dism++（Bloatynosy 与 Dism++ 用于开机自启动项的知识来源）；RemoveWindowsAI、BCUninstaller、NVIDIA Profile Inspector 已登记在 `SOURCES` 但暂无检查项引用。`tuning_catalog` 的 `sources` 恒为全部 10 个登记项目（不随 `category` 过滤）；`tuning_audit` 的 `sources` 只含本次结果实际引用到的项目。
+
+```text
+tuning_catalog()           → 有哪些检查项、建议是什么、出处哪个预选项目
+tuning_audit("gaming")     → 只读当前状态 → ok / differs + 建议 / unknown / info → Evidence ID
+```
+
+## 12. 工具清单（22 个）
+
+**实现状态（2026-12-18）**：22 个工具全部实现（新增 `tuning_catalog` / `tuning_audit`）。里程碑 2 完成 GamePP 读取，里程碑 3 完成 CPU 采样
 （.NET 实测通过；Python 受 py-spy 版本限制；原生 ETW 需管理员权限），里程碑 4 完成 argus 上游客户端
 （`machine_history` 惰性启动 `argus.exe --mcp`，退出时由 atexit 收尾，无孤儿进程）。
 里程碑 7 补上 ETW 提权采集链路（`pea etw-capture` / `scripts/etw_capture.ps1`）与三条环境归因规则。
@@ -99,16 +126,17 @@
 open_target  target_info  close_target
 capture_cpu_profile
 import_cpu_profile
-hotspots  call_tree  frames_summary
+hotspots  call_tree  frames_summary  compare_profiles
 machine_history  game_sessions  game_session_stats
 diagnose  rules_list
 list_evidence  read_evidence
 export_report
 workflow_list  workflow_render
 doctor
+tuning_catalog  tuning_audit
 ```
 
-## 12. 典型调用序列
+## 13. 典型调用序列
 
 ```
 story: 昨天某游戏那局卡

@@ -1,6 +1,6 @@
 # PEA 设计契约
 
-> 状态：**已定稿**（2026-12-12，5 项未决项已确认；尚未写任何代码）
+> 状态：**已定稿**（2026-12-12，5 项未决项已确认；2026-12-18 增补 §2.2.1 调优决策 T1–T4）
 > 本文是决策的单一事实来源。每条决策都注明「为什么」，不是「做什么」——做什么在 `architecture.md` 与 `tools.md`。
 > 编号中带 † 的条目在对话中有过旧称，已统一编号。
 
@@ -60,6 +60,15 @@ PEA 是分析层，它的数据来自这五个来源。**四种传输、两种�
 | 9 | 可视化为自包含 SVG/HTML（火焰图、帧时间曲线、线程时间线），同时导出 speedscope / Chrome trace JSON | 性能结论离开图基本无法判断；标准格式让别人也能复查 |
 | 10 | 数据源：游戏帧数据读 GamePP5.dll（SQLite），不自己采 | 见 ADR-0004 |
 
+### 2.2.1 系统调优检查（只读，2026-12-18 增补）
+
+| # | 决策 | 为什么 |
+|---|---|---|
+| T1 | 新增 `tuning_catalog` / `tuning_audit` 两个只读工具：只做「体检 + 文字建议」，**不提供一键应用/修复** | 第 11 条「破坏写全禁」；调优工具都会改系统状态，PEA 只当知识库与只读检查器 |
+| T2 | 知识来源 = `docs/tuning-oss-candidates.md` 的预选项：`SOURCES` 登记 10 个 MIT / Apache-2.0 项目（9 MIT + 1 Apache-2.0）；当前 14 个检查项引用其中 7 个（Win11Debloat / winutil / Sophia Script / GamingPCSetup / simeononsecurity / Bloatynosy / Dism++），RemoveWindowsAI / BCUninstaller / nvidiaProfileInspector 已登记但暂无检查项引用；只借 tweak 思路、注册表位置与只读探测方法，不复制代码、不引入依赖 | 见 ADR-0006 的许可政策；预选清单已在 `THIRD_PARTY_NOTICES.md` 登记出处 |
+| T3 | 四态（仅 `tuning_audit` 评估；catalog 不含实时读数）：`ok`（符合建议）/ `differs`（与建议不同 → 附 `advice`）/ `unknown`（注册表值读不到或探测失败/返回 `unknown` → 附 `unknown_reason`，不下结论，写入 Evidence 的 `unknowns`；自启动项部分来源读不到时仍为 `info`，但标注结果可能不完整）/ `info`（无建议期望值，仅报告、不判对错） | 同第 6 条：证据不足必须明说 |
+| T4 | 每次有效的 `tuning_audit` 记一条 `tuning.audit` Evidence：result 含 `platform` / `category` / `read_only` / `summary` / `checks` / `sources` / `policy`，coverage 含 `checks_total` / `checks_readable` / `writes_performed=false`，status 为 `unknown` 的检查逐项登记进 `unknowns`（kind `tuning_check_unreadable`）；非法 `category` 返回 `invalid_argument`，不产生 Evidence；`tuning_catalog` 只列定义、不含实时读数，不记 Evidence | 同第 6 条：审计结果是可引用、可复查的事实层；静态目录不是一次观察 |
+
 ### 2.3 安全与资源
 
 | # | 决策 | 为什么 |
@@ -98,7 +107,7 @@ PEA 是分析层，它的数据来自这五个来源。**四种传输、两种�
 | 27 | CPU 采样：默认 30s，上限 5min，采样率交给 wpr 预设 | 30s 足够暴露稳定热点；5min 上限防止一次采集吃掉磁盘与耐心 |
 | 28 | 符号：默认仅本地 PDB；Microsoft/私有符号服务器需显式开关（联网+下载） | 默认联网会让一次普通调用变成不可预期的长时间阻塞 |
 | 29 | launch 时默认录整个进程树（launcher + 主进程 + 反作弊） | 现代游戏单进程采样几乎必然漏掉真正的热点 |
-| 30 | 工具名不加前缀，`pea` 即命名空间 | 与 REA 的 `open_binary` 一致；前缀在 23 个工具规模下只是噪音 |
+| 30 | 工具名不加前缀，`pea` 即命名空间 | 与 REA 的 `open_binary` 一致；前缀在 22 个工具规模下只是噪音 |
 | 31 | GamePP 严格只读，且只读 `common\Data\*.dll`，不碰 `UserData` / `Apps` | UserData 是浏览器 profile（含 Cookie），Apps 是应用包，都不该被分析工具触碰 |
 
 ## 4. 拒绝码约定（草案）
