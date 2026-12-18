@@ -1,4 +1,4 @@
-# @ganmayou2333/pea
+# @hikarifly/pea
 
 **PEA — Performance Engineering Assistant** 的 npm 启动器。
 
@@ -29,12 +29,12 @@ pip install "pea @ git+https://github.com/ganmayou2333/PEA"
 
 ```powershell
 # 起 MCP server（stdio），等价于 python -m pea mcp
-npx -y @ganmayou2333/pea mcp
+npx -y @hikarifly/pea mcp
 
 # 其他子命令原样转发
-npx -y @ganmayou2333/pea doctor
-npx -y @ganmayou2333/pea selftest
-npx -y @ganmayou2333/pea version
+npx -y @hikarifly/pea doctor
+npx -y @hikarifly/pea selftest
+npx -y @hikarifly/pea version
 ```
 
 把它配进 MCP 客户端（示例）：
@@ -44,7 +44,7 @@ npx -y @ganmayou2333/pea version
   "mcpServers": {
     "pea": {
       "command": "npx",
-      "args": ["-y", "@ganmayou2333/pea", "mcp"]
+      "args": ["-y", "@hikarifly/pea", "mcp"]
     }
   }
 }
