@@ -28,8 +28,8 @@
 
 ### 修复
 
-- 仓库公开前脱敏：去掉写死的本机路径（argus / nekotagger / asus / WPT / Python），
-  改为 `PEA_ARGUS_EXE` / `PEA_NEKOTAGGER_ROOT` / `PEA_ASUS_ROOT` / `PEA_WPT_DIR` 环境变量解析，
+- 仓库公开前脱敏：去掉写死的本机路径（argus / asus / WPT / Python），
+  改为 `PEA_ARGUS_EXE` / `PEA_ASUS_ROOT` / `PEA_WPT_DIR` 环境变量解析，
   缺省走 `PATH` 与 WPT 常见安装位置；`etw_capture.ps1` 的 Python 解释器也改为 `-Python` 参数。
 - 新增 [MIT LICENSE](./LICENSE)，`pyproject.toml` 补 `license` 与 classifiers。
 - `machine_history` 绑定的是 `game_session` 时，未显式给时间就用**这局游戏的时间窗**；

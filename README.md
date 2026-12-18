@@ -4,11 +4,10 @@ Windows 上的性能分析 MCP 服务器。把可观察的性能现象变成**�
 
 > 在线页面：<https://ganmayou2333.github.io/PEA/>
 
-与已有三层并列：
+与已有两层并列：
 
 ```
 argus        监控层：整机指标 + 逐进程历史
-nekotagger   分类层：把可执行文件归到 NekoTrak 类别
 rea          逆向层：二进制/托管/网页逆向
 pea          分析层：性能证据与判定                    ← 本项目
 ```
@@ -58,13 +57,12 @@ powershell -ExecutionPolicy Bypass -File scripts\etw_capture.ps1 -Seconds 10
 
 ### 上游服务路径（可选）
 
-argus / nekotagger / asus 是**本机已装的独立服务**，PEA 不打包它们，也不写死安装路径。
+argus / asus 是**本机已装的独立服务**，PEA 不打包它们，也不写死安装路径。
 默认按 `PATH` 和当前目录查找；装在别处时用环境变量指定：
 
 | 变量 | 指向 | 缺省行为 |
 |---|---|---|
 | `PEA_ARGUS_EXE` | `argus.exe` 的完整路径 | `PATH` 里的 `argus` |
-| `PEA_NEKOTAGGER_ROOT` | nekotagger 源码根目录 | 已安装的 `nekotagger` 包 |
 | `PEA_ASUS_ROOT` | asus-readonly-mcp 根目录（含 `.venv`） | `PATH`/当前目录 |
 | `PEA_WPT_DIR` | Windows Performance Toolkit 目录 | 常见安装位置 |
 | `PEA_WPA_PROFILE` | 含 CPU 表的 `.wpaProfile` | WPT `Catalog` 里的内置 profile |

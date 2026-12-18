@@ -68,7 +68,6 @@ PEA 自身代码为本项目所有。它**调用**以下第三方工具，**使�
 | 服务 | 性质 | 说明 |
 |---|---|---|
 | argus | 内部项目（`argus.exe --mcp`，路径由 `PEA_ARGUS_EXE` 指定） | 整机指标与历史；PEA 作为 MCP 客户端连接 |
-| nekotagger | 内部项目（路径由 `PEA_NEKOTAGGER_ROOT` 指定） | 应用分类；规划中 |
 | asus-readonly-mcp | 内部项目（MIT） | 硬件 EC 遥测；规划中 |
 | nvidia-app MCP | 厂商客户端（专有，`127.0.0.1:13508`） | GPU/游戏侧状态；规划中 |
 | GamePP（游戏加加） | 第三方软件；PEA 只读其 SQLite 数据文件 | 不含任何 GamePP 代码或二进制 |

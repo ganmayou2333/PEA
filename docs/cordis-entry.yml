@@ -17,7 +17,6 @@
           PYTHONUTF8: '1'
           # 这些是本机服务的位置，按实际情况填；PEA 仓库里不写死
           PEA_ARGUS_EXE: '<argus.exe 的完整路径>'
-          PEA_NEKOTAGGER_ROOT: '<nekotagger 源码目录>'
           PEA_ASUS_ROOT: '<asus-readonly-mcp 目录>'
 ```
 

@@ -37,7 +37,6 @@
 | procdump | Sysinternals（非 GitHub） | 专有 EULA | — | — | 不适用 | 抓 dump（可选） |
 | **已安装并启用**：`py-spy` 0.4.4、`dotnet-trace` 10.0.750501（`~/.dotnet/tools`）、`wpr`/`wpaexporter`/`xperf`（Windows Performance Toolkit） | | | | | | 里程碑 3 实测通过（.NET） |
 | argus | 本机已装的 `argus.exe`（`PEA_ARGUS_EXE`） | 内部项目 | — | — | 不适用 | 整机指标与历史（MCP 上游） |
-| nekotagger | 本机已装的 nekotagger（`PEA_NEKOTAGGER_ROOT`） | 内部项目（MIT） | — | — | 不适用 | 应用分类（MCP 上游） |
 | asus-readonly-mcp | 本机已装的 asus-readonly-mcp（`PEA_ASUS_ROOT`） | 内部项目（MIT） | — | — | 不适用 | 硬件 EC：温度/风扇/功耗模式/电池（MCP 上游，stdio） |
 | nvidia-app MCP | NVIDIA App 客户端自带（`http://127.0.0.1:13508/mcp`） | 专有（厂商客户端，不打包） | — | — | 不适用 | 当前游戏识别、驱动状态、GPU 侧设置（MCP 上游，streamable-http） |
 

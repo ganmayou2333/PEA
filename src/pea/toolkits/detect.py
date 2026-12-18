@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import importlib.util
 import os
 import re
 import shutil
@@ -29,7 +28,6 @@ def _resolve(var: str, name: str) -> Path:
 
 
 ARGUS_EXE = _resolve("PEA_ARGUS_EXE", "argus")
-NEKOTAGGER_ROOT = _resolve("PEA_NEKOTAGGER_ROOT", "nekotagger")
 ASUS_ROOT = _resolve("PEA_ASUS_ROOT", "asus-readonly-mcp")
 ASUS_VENV_PY = ASUS_ROOT / ".venv" / "Scripts" / "python.exe"
 NVIDIA_ENDPOINT = ("127.0.0.1", 13508)
@@ -102,10 +100,6 @@ def upstream_status() -> dict[str, dict[str, Any]]:
     local = os.environ.get("LOCALAPPDATA")
     gamepp = Path(local) / "GamePP" / "common" / "Data" / "GamePP5.dll" if local else None
     nvidia_up = _port_open(*NVIDIA_ENDPOINT)
-    # 源码目录与已安装的包都算「能找到」，不要求用户一定设环境变量
-    nekotagger_ok = (NEKOTAGGER_ROOT / "nekotagger").is_dir() or (
-        importlib.util.find_spec("nekotagger") is not None
-    )
 
     return {
         "argus": {
@@ -114,15 +108,6 @@ def upstream_status() -> dict[str, dict[str, Any]]:
             "available": ARGUS_EXE.exists(),
             "path": str(ARGUS_EXE) if ARGUS_EXE.exists() else None,
             "reason": None if ARGUS_EXE.exists() else "找不到 argus.exe",
-        },
-        "nekotagger": {
-            "name": "nekotagger",
-            "transport": "stdio",
-            "available": nekotagger_ok,
-            "path": str(NEKOTAGGER_ROOT),
-            "reason": None
-            if nekotagger_ok
-            else "找不到 nekotagger 包（设 PEA_NEKOTAGGER_ROOT 或用 pip 安装）",
         },
         "asus": {
             "name": "asus",

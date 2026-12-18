@@ -77,7 +77,7 @@ _Avoid_: 后端、驱动、插件、引擎
 _Avoid_: 依赖、组件、工具链
 
 **Upstream**（上游服务）:
-本机已经存在、PEA 作为 MCP 客户端连接的只读服务：argus（整机）、nekotagger（分类）、asus（硬件 EC）、nvidia-app（GPU/游戏）。GamePP 不走 MCP，是直接读文件的例外。
+本机已经存在、PEA 作为 MCP 客户端连接的只读服务：argus（整机）、asus（硬件 EC）、nvidia-app（GPU/游戏）。GamePP 不走 MCP，是直接读文件的例外。
 _Avoid_: 依赖、插件、外部服务
 
 **Workflow**（剧本）:

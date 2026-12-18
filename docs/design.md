@@ -6,11 +6,10 @@
 
 ## 1. 定位与非目标
 
-PEA（Performance Engineering Assistant）是 Windows 上的**性能分析层**，与已有三层并列：
+PEA（Performance Engineering Assistant）是 Windows 上的**性能分析层**，与已有两层并列：
 
 ```
 argus        监控层：整机指标 + 逐进程历史（二进制，无源码，只读）
-nekotagger   分类层：把可执行文件归到 NekoTrak 类别
 rea          逆向层：二进制/托管/网页逆向
 pea          分析层：把可观察现象变成可引用证据 + 可追溯判定      ← 本项目
 ```
@@ -26,12 +25,11 @@ pea          分析层：把可观察现象变成可引用证据 + 可追溯判�
 
 ### 2.0 上游服务（本机已经存在，PEA 不重造）
 
-PEA 是分析层，它的数据来自这六个来源。**四种传输、两种形态**，其中 GamePP 是直接读文件而不走 MCP。
+PEA 是分析层，它的数据来自这五个来源。**四种传输、两种形态**，其中 GamePP 是直接读文件而不走 MCP。
 
 | 服务 | 传输 | 提供什么 | PEA 用它做什么 |
 |---|---|---|---|
 | **argus** | stdio：`argus.exe --mcp`（路径由 `PEA_ARGUS_EXE` 指定） | 整机指标、逐进程占用、历史记录 | CPU/内存/磁盘/GPU 占用与历史回溯；`Machine` 目标的主数据源 |
-| **nekotagger** | stdio：`python -m nekotagger mcp` | 把可执行文件归到 NekoTrak 类别 | 区分「游戏」「开发工具」「系统进程」，避免把后台进程误判为被测对象 |
 | **asus** | stdio：`python -m asus_readonly_mcp`（venv 由 `PEA_ASUS_ROOT` 指定） | 10 个只读 EC 工具：温度、CPU/GPU/系统风扇转速、风扇曲线、电源模式、GPU 模式、电池健康、充电上限、聚合快照 | **温度墙 / 功耗墙 / 风扇策略**归因——这是纯软件指标解释不了的 |
 | **nvidia-app** | streamable-http：`http://127.0.0.1:13508/mcp` | 12 个工具：当前游戏（名称/PID/全屏）、驱动状态与更新建议、游戏库、Battery Boost / Whisper Mode、性能统计覆盖层开关 | 游戏进程识别、驱动侧因素、GPU 侧设置对性能的影响 |
 | **GamePP** | 直读文件（不是 MCP）：`%LOCALAPPDATA%\GamePP\common\Data\GamePP5.dll` | 每场游戏的逐帧 FPS/帧时间/温度/频率/功耗 | 游戏历史帧时间、1% low、卡顿帧 |
@@ -40,7 +38,7 @@ PEA 是分析层，它的数据来自这六个来源。**四种传输、两种�
 两个约束：
 
 1. **asus 与 nvidia-app 只读使用**。asus 的 `get_fan_curve` 需要管理员授权，PEA 默认不请求；nvidia-app 有 6 个会改状态的工具（`set_game_optimization`、`launch_application`、`overlay_configure_*`），PEA **一律不调用**——违反第 11 条（破坏写全禁）。
-2. **上游不可用时必须降级而不是失败**：asus 缺失 → 温度/功耗归因变成 `Unknown`；nvidia-app 缺失 → 游戏识别退回 nekotagger + 进程名匹配。
+2. **上游不可用时必须降级而不是失败**：asus 缺失 → 温度/功耗归因变成 `Unknown`；nvidia-app 缺失 → 游戏识别退回进程名匹配。
 
 ### 2.1 范围与形态
 
@@ -48,7 +46,7 @@ PEA 是分析层，它的数据来自这六个来源。**四种传输、两种�
 |---|---|---|
 | 1 | 范围三层全要：进程剖析 + 整机历史 + 产物离线分析，做成 REA 式平台 | 三层共享同一套 Target/Evidence/Verdict 骨架，分开做会重复三遍 |
 | 2 | 只编外层：驱动 wpr/wpaexporter、PresentMon、dotnet-trace、PerfView、py-spy、procdump；自己只解析与推理。**永不自己解析 .etl** | 见 ADR-0001 |
-| 3 | PEA 自己当 MCP 客户端：惰性 spawn `argus`、`nekotagger`、`asus`（stdio），连接 `nvidia-app`（streamable-http 127.0.0.1:13508），长驻、退出时关闭 | 一个 server 回答全部问题；避免让 agent 在多个 server 之间手工拼数据 |
+| 3 | PEA 自己当 MCP 客户端：惰性 spawn `argus`、`asus`（stdio），连接 `nvidia-app`（streamable-http 127.0.0.1:13508），长驻、退出时关闭 | 一个 server 回答全部问题；避免让 agent 在多个 server 之间手工拼数据 |
 | 4 | 会话：REA 式单目标绑定，Target 四类（活进程 / 产物文件 / 本机 / 游戏会话） | 见 ADR-0002 |
 | 5 | Provider 按运行时/目标类型路由 | 类比 REA 按文件格式选 Ghidra/JADX；平台不预设用户分析什么 |
 
@@ -76,7 +74,7 @@ PEA 是分析层，它的数据来自这六个来源。**四种传输、两种�
 | # | 决策 | 为什么 |
 |---|---|---|
 | 15 | Python 3.11+，src 布局 + pyproject + ruff + pytest + pyright basic | 与本机已有四个 MCP 项目一致；编排+解析是 Python 的强项 |
-| 16 | 集成：`python -m pea mcp`（stdio），登记进 `~/.dsh/cordis.patch.yml` | 与 argus / nekotagger 同构 |
+| 16 | 集成：`python -m pea mcp`（stdio），登记进 `~/.dsh/cordis.patch.yml` | 与 argus 同构 |
 | 17 | 命名：PEA / 包名 `pea` / 命令 `pea mcp` | 与 REA 只差一个字母，位置关系一眼可见 |
 | 18 | v0.1 验收：用真实对局端到端跑通一次诊断，产出带 Evidence ID 的 HTML 报告 | 可观察、可复现，不是「工具能启动」这种自欺标准 |
 | 19 | 测试：真实样本作 fixture，采集层可 mock；解析层与规则层全部离线可测 | 性能工具没有 oracle，只能把「可测的部分」与「不可测的部分」分开 |
@@ -116,7 +114,7 @@ PEA 是分析层，它的数据来自这六个来源。**四种传输、两种�
 | `provider_unsupported` | 该目标类型没有可用 Provider |
 | `toolkit_missing` | 外部采集器未安装/不可执行 |
 | `toolkit_failed` | 外部采集器执行失败（附退出码与 stderr 尾部） |
-| `upstream_unavailable` | 上游服务（argus/asus/nvidia-app/nekotagger）连不上 |
+| `upstream_unavailable` | 上游服务（argus/asus/nvidia-app）连不上 |
 | `insufficient_evidence` | 判定所需 Evidence 不足（附缺失项清单） |
 | `artifact_not_found` | Artifact ID 不存在 |
 | `invalid_argument` | 入参不合法（附 allowed 列表） |

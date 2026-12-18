@@ -27,7 +27,7 @@
 │   py-spy · procdump                                             │
 ├──────────────────────────────────────────────────────────────┤
 │ 上游服务层（本机已存在；PEA 作为 MCP 客户端连接）                  │
-│   argus(stdio) · nekotagger(stdio) · asus(stdio)                │
+│   argus(stdio) · asus(stdio)                              │
 │   nvidia-app(streamable-http :13508)                            │
 │   GamePP（不走 MCP，直读 SQLite）                                │
 └──────────────────────────────────────────────────────────────┘
@@ -102,7 +102,7 @@ pea/
 | Artifact File | ArtifactProvider（按扩展名再路由） | 无 | ✅ |
 | 未知运行时 | 降级到 PsutilProvider + 标记 Unknown | — | ✅ |
 
-**上游降级规则**：asus 缺失 → 温度/功耗相关字段进 `Unknown`；nvidia-app 缺失 → 游戏识别退回 nekotagger + 进程名；argus 缺失 → `machine_history` 直接报 `toolkit_missing`，不猜。
+**上游降级规则**：asus 缺失 → 温度/功耗相关字段进 `Unknown`；nvidia-app 缺失 → 游戏识别退回进程名；argus 缺失 → `machine_history` 直接报 `toolkit_missing`，不猜。
 
 **上游写操作白名单**：nvidia-app 的 12 个工具里只有 6 个是只读的（`get_status`、`get_current_game_info`、`client_get_applications`、`client_get_driver_status`、`client_get_driver_release_notes`、`client_get_laptop_features`）。另外 6 个会改状态（`capture`、`configure_filters`、`configure_stats`、`launch_application`、`set_game_optimization`、`set_laptop_feature`），PEA **一律不调用**。asus 的 `get_fan_curve` 需管理员授权，默认不请求。
 
