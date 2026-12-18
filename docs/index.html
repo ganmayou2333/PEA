@@ -3,35 +3,41 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0a0e0d">
 <title>PEA — 把性能现象变成可引用证据</title>
 <meta name="description" content="PEA 是 Windows 上的性能分析 MCP 服务器：把可观察的性能现象变成带 ID 的证据，并在证据之上给出可追溯的判定。">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a0e0d'/%3E%3Cpath d='M9 11l5 5-5 5' stroke='%236ee7a8' stroke-width='2.4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M17 21h7' stroke='%236ee7a8' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<!-- 字体异步加载：被墙或超时时不阻塞首屏渲染 -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap"></noscript>
 <style>
   :root{
+    color-scheme: dark;
     --bg:#0a0e0d;
     --bg-soft:#0e1413;
     --panel:#111917;
     --panel-2:#0d1312;
     --line:#1e2b27;
     --line-soft:#16201d;
+    --line-strong:#2b3f39;
     --text:#dbe7e2;
-    --muted:#93a8a0;
-    --dim:#6d827a;
+    --muted:#9db2aa;
+    --dim:#7e948c;         /* ≥ 5.5:1 on panel（旧值 4.36 不达标） */
     --green:#6ee7a8;
     --green-dim:#2f6b52;
     --amber:#f5b56b;
     --red:#f07272;
     --blue:#7fb2f0;
-    --mono: "JetBrains Mono", ui-monospace, "Cascadia Code", Consolas, "Liberation Mono", monospace;
-    --sans: "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, "Cascadia Code", "Cascadia Mono", Consolas, "Liberation Mono", monospace;
+    --sans: "IBM Plex Sans", "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei UI", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+    --radius: 10px;
   }
   *{box-sizing:border-box}
-  @media (prefers-reduced-motion: no-preference){
-    html{scroll-behavior:smooth}
-  }
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion: reduce){ html{scroll-behavior:auto} }
   body{
     margin:0; background:var(--bg); color:var(--text);
     font-family:var(--sans); font-size:16px; line-height:1.7;
@@ -43,10 +49,11 @@
       linear-gradient(to right, rgba(255,255,255,.012) 1px, transparent 1px);
     background-size:auto,auto,64px 64px,64px 64px;
   }
+  ::selection{background:rgba(110,231,168,.28); color:var(--text)}
   a{color:var(--green); text-decoration:none}
   a:hover{text-decoration:underline}
   a,.btn,nav a,.card{transition:color .18s ease, border-color .18s ease, background-color .18s ease}
-  a,.btn,nav a{cursor:pointer}
+  a,.btn,nav a,.card{cursor:pointer}
   :focus-visible{
     outline:2px solid var(--green);
     outline-offset:3px;
@@ -64,56 +71,116 @@
     .reveal{opacity:1; transform:none; transition:none}
   }
   .wrap{max-width:1080px; margin:0 auto; padding:0 24px}
+  main{overflow-x:clip}
+
+  /* ---------- 顶栏 ---------- */
   header.site{
     position:sticky; top:0; z-index:10; backdrop-filter:blur(10px);
-    background:rgba(10,14,13,.78); border-bottom:1px solid var(--line-soft);
+    background:rgba(10,14,13,.82); border-bottom:1px solid var(--line-soft);
   }
   header.site .wrap{display:flex; align-items:center; gap:18px; height:58px}
-  .brand{font-family:var(--mono); font-weight:700; letter-spacing:.14em; color:var(--green); font-size:15px}
+  .brand{font-family:var(--mono); font-weight:700; letter-spacing:.14em; color:var(--green); font-size:15px; white-space:nowrap; display:inline-flex; align-items:center; min-height:44px}
+  .brand:hover{text-decoration:none}
   .brand span{color:var(--dim); font-weight:400; letter-spacing:0}
-  nav{margin-left:auto; display:flex; gap:20px; font-family:var(--mono); font-size:13px}
-  nav a{color:var(--muted)}
-  nav a:hover{color:var(--text); text-decoration:none}
-  .hero{padding:72px 0 40px}
+  nav{margin-left:auto; display:flex; gap:6px; font-family:var(--mono); font-size:13px}
+  nav a{
+    color:var(--muted); padding:10px 10px; min-height:40px; display:inline-flex; align-items:center;
+    border-radius:6px; white-space:nowrap;
+  }
+  nav a:hover{color:var(--text); text-decoration:none; background:rgba(255,255,255,.035)}
+  nav a[aria-current="true"]{color:var(--green); background:rgba(110,231,168,.07)}
+  @media (max-width:640px){
+    header.site .wrap{gap:10px; padding:0 14px; height:52px}
+    .brand span{display:none}
+    nav{gap:2px; overflow-x:auto; scrollbar-width:none; -webkit-overflow-scrolling:touch;
+        -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 20px),transparent);
+        mask-image:linear-gradient(90deg,#000 calc(100% - 20px),transparent)}
+    nav::-webkit-scrollbar{display:none}
+    nav a{padding:0 9px; min-height:44px; font-size:12.5px}
+  }
+  @media (max-width:360px){ nav a{padding:0 7px; font-size:12px} }
+
+  /* ---------- Hero ---------- */
+  .hero{padding:68px 0 46px; display:grid; gap:40px; align-items:center}
+  @media (min-width:980px){
+    .hero{grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr); gap:52px; padding:84px 0 56px}
+  }
   .kicker{
-    font-family:var(--mono); font-size:12px; letter-spacing:.18em; color:var(--green);
+    font-family:var(--mono); font-size:12.5px; letter-spacing:.16em; color:var(--green);
     text-transform:uppercase; margin:0 0 18px; display:flex; align-items:center; gap:10px;
   }
-  .kicker::before{content:""; width:26px; height:1px; background:var(--green-dim)}
+  .kicker::before{content:""; width:26px; height:1px; background:var(--green-dim); flex:none}
   h1{
-    font-size:clamp(30px,5vw,52px); line-height:1.18; margin:0 0 18px;
-    letter-spacing:-.01em; font-weight:700;
+    font-size:clamp(30px,5vw,54px); line-height:1.16; margin:0 0 18px;
+    letter-spacing:-.01em; font-weight:700; text-wrap:balance;
   }
   h1 em{font-style:normal; color:var(--green)}
-  .lede{color:var(--muted); font-size:17px; max-width:62ch; margin:0 0 28px}
+  .lede{color:var(--muted); font-size:17px; max-width:62ch; margin:0 0 28px; text-wrap:pretty}
   .lede strong{color:var(--text); font-weight:600}
   .cta{display:flex; flex-wrap:wrap; gap:12px; align-items:center}
   .btn{
-    font-family:var(--mono); font-size:13px; padding:10px 16px; border-radius:6px;
-    border:1px solid var(--green-dim); color:var(--green); background:rgba(110,231,168,.06);
+    font-family:var(--mono); font-size:13.5px; padding:10px 18px; border-radius:8px;
+    border:1px solid var(--green-dim); color:var(--green); background:rgba(110,231,168,.07);
+    min-height:44px; display:inline-flex; align-items:center; gap:6px;
   }
-  .btn:hover{background:rgba(110,231,168,.13); text-decoration:none}
-  .btn.ghost{border-color:var(--line); color:var(--muted); background:transparent}
-  .btn.ghost:hover{color:var(--text); border-color:var(--dim); background:transparent}
-  .badges{display:flex; gap:8px; flex-wrap:wrap; margin-top:22px}
+  .btn:hover{background:rgba(110,231,168,.14); text-decoration:none}
+  .btn.ghost{border-color:var(--line-strong); color:var(--muted); background:transparent}
+  .btn.ghost:hover{color:var(--text); border-color:var(--dim); background:rgba(255,255,255,.03)}
+  .badges{display:flex; gap:8px; flex-wrap:wrap; margin-top:24px}
   .pill{
-    font-family:var(--mono); font-size:11px; color:var(--muted);
-    border:1px solid var(--line); border-radius:999px; padding:3px 10px;
+    font-family:var(--mono); font-size:12px; line-height:1.75; color:var(--muted);
+    border:1px solid var(--line); border-radius:999px; padding:3px 12px;
   }
   .pill b{color:var(--green); font-weight:600}
+
+  /* Hero 右侧：diagnose 三态示意 */
+  .hero-art{position:relative; min-width:0}
+  .hero-art::before{
+    content:""; position:absolute; inset:-34px -18px; z-index:-1;
+    background:radial-gradient(60% 60% at 55% 45%, rgba(110,231,168,.13), transparent 70%);
+    filter:blur(12px);
+  }
+  .verdict{
+    border:1px solid var(--green-dim); border-radius:14px; padding:16px 16px 12px;
+    background:linear-gradient(180deg, rgba(110,231,168,.06), transparent 42%), var(--panel);
+    box-shadow:0 30px 80px -40px rgba(0,0,0,.95);
+  }
+  .verdict-head{display:flex; align-items:baseline; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:6px}
+  .verdict-cmd{font-family:var(--mono); font-size:13px; color:var(--green)}
+  .verdict-meta{font-family:var(--mono); font-size:12px; color:var(--dim)}
+  .verdict ul{list-style:none; margin:0; padding:0}
+  .verdict li{
+    display:grid; grid-template-columns:10px 1fr auto; column-gap:10px; row-gap:2px; align-items:center;
+    padding:11px 0; border-top:1px solid var(--line-soft);
+  }
+  .verdict li:first-child{border-top:0}
+  .v-dot{width:8px; height:8px; border-radius:50%; background:var(--green); box-shadow:0 0 0 3px rgba(110,231,168,.14)}
+  .v-name{font-family:var(--mono); font-size:13px; color:var(--text)}
+  .v-state{font-family:var(--mono); font-size:12px; color:var(--green)}
+  .v-desc{grid-column:2 / 4; font-size:13px; color:var(--muted); line-height:1.55}
+  .v-desc code{font-family:var(--mono); font-size:12px; color:var(--dim)}
+  li.v-none .v-dot{background:var(--dim); box-shadow:none}
+  li.v-none .v-state{color:var(--dim)}
+  .verdict-foot{margin:4px 0 0; padding-top:10px; border-top:1px solid var(--line-soft); font-size:12.5px; color:var(--dim); line-height:1.6}
+  .verdict-foot code{font-family:var(--mono); color:var(--muted)}
+
+  /* ---------- 区块 ---------- */
   section{padding:52px 0}
+  main section + section{border-top:1px solid var(--line-soft)}
   section[id]{scroll-margin-top:78px}
-  .sec-head{display:flex; align-items:baseline; gap:14px; margin-bottom:26px}
-  .sec-num{font-family:var(--mono); font-size:12px; color:var(--dim)}
-  h2{font-size:clamp(20px,2.6vw,27px); margin:0; letter-spacing:-.01em}
-  .sec-sub{color:var(--muted); font-size:14px; margin:-14px 0 26px; max-width:70ch}
+  .sec-head{display:flex; align-items:baseline; gap:14px; margin-bottom:14px}
+  .sec-num{font-family:var(--mono); font-size:12.5px; color:var(--dim)}
+  h2{font-size:clamp(20px,2.6vw,27px); margin:0; letter-spacing:-.01em; text-wrap:balance}
+  .sec-sub{color:var(--muted); font-size:14.5px; margin:0 0 26px; max-width:70ch}
   .grid{display:grid; gap:16px}
-  .g2{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
   .g4{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
   .card{
-    border:1px solid var(--line); border-radius:10px; background:var(--panel);
+    border:1px solid var(--line); border-radius:var(--radius); background:var(--panel);
     padding:20px 20px 18px; position:relative; overflow:hidden;
+    transition:transform .2s ease, border-color .2s ease;
   }
+  .card:hover{transform:translateY(-2px); border-color:var(--line-strong)}
+  @media (prefers-reduced-motion: reduce){ .card:hover{transform:none} }
   .card::before{
     content:""; position:absolute; inset:0 0 auto 0; height:1px;
     background:linear-gradient(90deg, transparent, rgba(110,231,168,.5), transparent);
@@ -123,27 +190,38 @@
   .card h3{font-size:15px; margin:0 0 8px; font-family:var(--mono); letter-spacing:.02em}
   .card p{margin:0; color:var(--muted); font-size:14px}
   .card .tag{
-    display:inline-block; font-family:var(--mono); font-size:11px; color:var(--dim);
-    border:1px solid var(--line); border-radius:4px; padding:1px 7px; margin-bottom:12px;
+    display:inline-block; font-family:var(--mono); font-size:12px; color:var(--dim);
+    border:1px solid var(--line); border-radius:4px; padding:1px 8px; margin-bottom:12px;
   }
   .card.is-pea{border-color:var(--green-dim); background:linear-gradient(180deg,rgba(110,231,168,.05),transparent 60%),var(--panel)}
   .card.is-pea .tag{color:var(--green); border-color:var(--green-dim)}
+  .card.is-pea:hover{border-color:var(--green)}
 
+  /* ---------- 终端 ---------- */
   .term{
-    border:1px solid var(--line); border-radius:10px; background:var(--panel-2);
+    border:1px solid var(--line); border-radius:var(--radius); background:var(--panel-2);
     overflow:hidden; box-shadow:0 20px 60px -30px rgba(0,0,0,.9);
   }
   .term-bar{
     display:flex; align-items:center; gap:8px; padding:10px 14px;
     border-bottom:1px solid var(--line-soft); background:var(--panel);
   }
-  .dot{width:10px;height:10px;border-radius:50%;background:#2b3833}
+  .dot{width:10px;height:10px;border-radius:50%;background:#2b3833; flex:none}
   .dot.r{background:#5c3434}.dot.y{background:#5c5134}.dot.g{background:#2f5c46}
-  .term-title{font-family:var(--mono); font-size:11px; color:var(--dim); margin-left:8px}
+  .term-title{font-family:var(--mono); font-size:12px; color:var(--dim); margin-left:8px}
+  .copy-btn{
+    margin-left:auto; font-family:var(--mono); font-size:12px; color:var(--muted);
+    background:transparent; border:1px solid var(--line); border-radius:6px;
+    padding:4px 10px; min-height:30px; cursor:pointer; transition:color .18s, border-color .18s, background-color .18s;
+  }
+  .copy-btn:hover{color:var(--text); border-color:var(--dim)}
+  .copy-btn.done{color:var(--green); border-color:var(--green-dim)}
   pre{
     margin:0; padding:18px 18px 20px; overflow-x:auto;
     font-family:var(--mono); font-size:12.5px; line-height:1.75; color:var(--text);
+    tab-size:2; scrollbar-width:thin; scrollbar-color:var(--line-strong) transparent;
   }
+  pre:focus-visible{outline:2px solid var(--green); outline-offset:-2px; border-radius:8px}
   .c-dim{color:var(--dim)}
   .c-green{color:var(--green)}
   .c-amber{color:var(--amber)}
@@ -151,29 +229,36 @@
   .c-red{color:var(--red)}
   .c-mut{color:var(--muted)}
 
+  /* ---------- 表格（桌面） ---------- */
   table{width:100%; border-collapse:collapse; font-size:13.5px}
   th,td{text-align:left; padding:10px 12px; border-bottom:1px solid var(--line-soft); vertical-align:top}
-  th{font-family:var(--mono); font-size:11px; letter-spacing:.08em; color:var(--dim); text-transform:uppercase; font-weight:500}
+  th{font-family:var(--mono); font-size:12px; letter-spacing:.06em; color:var(--dim); text-transform:uppercase; font-weight:500}
   td code, .mono{font-family:var(--mono); font-size:12.5px}
   td code{color:var(--green)}
   tr:hover td{background:rgba(255,255,255,.014)}
-  .table-wrap{border:1px solid var(--line); border-radius:10px; overflow:hidden; background:var(--panel)}
+  .table-wrap{border:1px solid var(--line); border-radius:var(--radius); overflow:hidden; background:var(--panel)}
   .cat{color:var(--muted); font-size:12px; font-family:var(--mono); white-space:nowrap}
+  .anno{white-space:nowrap}
+  .sr-only{position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0}
 
-  .flow{display:grid; gap:12px; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); align-items:stretch}
+  /* ---------- 流程 ---------- */
+  .flow{display:grid; gap:12px; grid-template-columns:repeat(5,minmax(0,1fr)); align-items:stretch}
+  @media (max-width:900px){ .flow{grid-template-columns:repeat(3,minmax(0,1fr))} .step::after{display:none} }
+  @media (max-width:560px){ .flow{grid-template-columns:1fr} }
   .step{
     border:1px solid var(--line); border-radius:8px; padding:14px; background:var(--panel-2);
     position:relative; font-size:13px;
   }
-  .step .n{font-family:var(--mono); font-size:11px; color:var(--green); display:block; margin-bottom:6px}
+  .step .n{font-family:var(--mono); font-size:12px; color:var(--green); display:block; margin-bottom:6px}
   .step .t{font-weight:600; display:block; margin-bottom:4px}
-  .step .d{color:var(--muted); font-size:12.5px}
+  .step .d{color:var(--muted); font-size:12.5px; line-height:1.6}
   .step::after{
     content:"→"; position:absolute; right:-11px; top:50%; transform:translateY(-50%);
     color:var(--dim); font-family:var(--mono); font-size:14px;
   }
   .step:last-child::after{display:none}
-  @media(max-width:640px){.step::after{display:none}}
+  .gap-22{height:22px}
+  .gap-18{height:18px}
 
   .note{
     border-left:2px solid var(--amber); background:rgba(245,181,107,.05);
@@ -181,28 +266,69 @@
   }
   .note b{color:var(--amber)}
   .rule-id{font-family:var(--mono); font-size:12.5px; color:var(--blue)}
+  .rule-id .hit{color:var(--blue)}
+
   footer{border-top:1px solid var(--line-soft); padding:34px 0 46px; color:var(--dim); font-size:13px}
-  footer .wrap{display:flex; flex-wrap:wrap; gap:14px; align-items:center}
-  footer a{color:var(--muted)}
+  footer .wrap{display:flex; flex-wrap:wrap; gap:14px 18px; align-items:center}
+  footer a{color:var(--muted); display:inline-flex; align-items:center; min-height:32px}
+  footer a:hover{color:var(--text)}
   .spacer{margin-left:auto}
-  @media(max-width:640px){
-    header.site .wrap{gap:12px; padding:0 16px}
-    .brand span{display:none}
-    nav{display:flex; overflow-x:auto; gap:14px; font-size:12px; padding-bottom:2px;
-        scrollbar-width:none; -webkit-overflow-scrolling:touch}
-    nav::-webkit-scrollbar{display:none}
-    nav a{padding:6px 0}
-    .hero{padding:44px 0 20px}
+
+  /* ---------- 移动端：表格转卡片 ---------- */
+  @media (max-width:760px){
+    header.site .wrap{gap:10px}
+    .hero{padding:44px 0 28px}
+    .kicker{font-size:12px; letter-spacing:.1em; gap:8px}
+    .kicker::before{width:18px}
     section{padding:38px 0}
+    .sec-sub{margin-bottom:20px}
+
+    .tbl-tools, .tbl-rules{border:0; background:transparent; overflow:visible}
+    .tbl-tools table, .tbl-tools tbody,
+    .tbl-rules table, .tbl-rules tbody{display:block}
+    .tbl-tools thead, .tbl-rules thead{position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%)}
+    .tbl-tools tr, .tbl-rules tr{
+      border:1px solid var(--line); border-radius:10px;
+      background:var(--panel); padding:12px 14px; margin-bottom:10px;
+    }
+    .tbl-tools tr{display:flex; flex-wrap:wrap; align-items:center}
+    .tbl-tools tr:hover td, .tbl-rules tr:hover td{background:transparent}
+    .tbl-tools td, .tbl-rules td{display:block; border:0; padding:0; text-align:left; background:transparent}
+
+    .tbl-tools tr::before{
+      content:attr(data-cat); flex:0 0 100%; font-family:var(--mono); font-size:11.5px;
+      letter-spacing:.12em; color:var(--dim); margin-bottom:2px; text-transform:uppercase;
+    }
+    .tbl-tools td.cat{display:none}
+    .tbl-tools td.tool{display:inline-block; vertical-align:middle; order:1}
+    .tbl-tools td.tool code{font-size:14px}
+    .tbl-tools td.anno{
+      display:inline-block; margin-left:8px; vertical-align:middle; order:2;
+      font-family:var(--mono); font-size:11.5px; border:1px solid var(--line); border-radius:999px;
+      padding:0 9px; line-height:1.9; white-space:nowrap;
+    }
+    .tbl-tools td.desc{order:3; flex:0 0 100%; color:var(--muted); font-size:13.5px; margin-top:6px; line-height:1.6}
+
+    .tbl-rules tr{display:flex; flex-direction:column}
+    .tbl-rules td.rule-id{order:1; font-size:14px; margin-bottom:4px}
+    .tbl-rules td:last-child{order:2; font-size:13.5px; line-height:1.6}
+    .tbl-rules td.cat{order:3; white-space:normal; margin-top:8px; font-size:12px; color:var(--dim)}
+    .tbl-rules td.cat::before{content:"需要证据 · "; letter-spacing:.06em}
+
+    .flow{gap:10px}
+    .step{padding:12px 14px}
+    pre{font-size:12px; padding:14px; line-height:1.7}
+    .verdict{padding:14px 14px 10px}
+    .hero-art::before{inset:-18px -6px}
+  }
+  @media (max-width:640px){
+    .wrap{padding:0 16px}
     th,td{padding:9px 8px}
-    /* 窄屏下「标注」列会把「会改状态」拆成竖排，直接让位给内容。
-       注意不能按 nth-child 选：类别列用了 rowspan，行内第 3 个单元格才是标注。 */
-    .table-wrap th:nth-child(4),
-    .table-wrap td.c-green,
-    .table-wrap td.c-mut{display:none}
-    td code{font-size:11.5px; word-break:break-word}
-    .cat{font-size:11px}
-    pre{font-size:11.5px; padding:14px}
+  }
+  @media print{
+    header.site{position:static}
+    .reveal{opacity:1; transform:none}
+    body{background:#fff; color:#111}
   }
 </style>
 </head>
@@ -212,8 +338,8 @@
 
 <header class="site">
   <div class="wrap">
-    <div class="brand">PEA<span> / performance engineering assistant</span></div>
-    <nav>
+    <a class="brand" href="#main">PEA<span> / performance engineering assistant</span></a>
+    <nav aria-label="主导航">
       <a href="#layers">定位</a>
       <a href="#flow">工作流</a>
       <a href="#tools">工具</a>
@@ -227,28 +353,60 @@
 <div class="wrap">
 
   <section class="hero">
-    <p class="kicker">MCP server · Windows · v0.2.0.dev0</p>
-    <h1>别猜哪里慢。<br>让<em>证据</em>说话。</h1>
-    <p class="lede">
-      PEA 是 Windows 上的性能分析层。它把一次采样、一局游戏、一段整机历史，
-      变成<strong>带 ID、可复现、可引用</strong>的证据；再在证据之上给出判定——
-      证据不足时它说<strong>证据不足</strong>，而不是编一个原因。
-    </p>
-    <div class="cta">
-      <a class="btn" href="https://github.com/ganmayou2333/PEA" rel="noopener">查看仓库 →</a>
-      <a class="btn ghost" href="#start">快速开始</a>
+    <div class="hero-copy">
+      <p class="kicker">MCP server · Windows · v0.2.0.dev0</p>
+      <h1>别猜哪里慢。<br>让<em>证据</em>说话。</h1>
+      <p class="lede">
+        PEA 是 Windows 上的性能分析层。它把一次采样、一局游戏、一段整机历史，
+        变成<strong>带 ID、可复现、可引用</strong>的证据；再在证据之上给出判定——
+        证据不足时它说<strong>证据不足</strong>，而不是编一个原因。
+      </p>
+      <div class="cta">
+        <a class="btn" href="https://github.com/ganmayou2333/PEA" rel="noopener">查看仓库 →</a>
+        <a class="btn ghost" href="#start">快速开始</a>
+      </div>
+      <div class="badges">
+        <span class="pill"><b>20</b> 个工具</span>
+        <span class="pill"><b>6</b> 条判定规则</span>
+        <span class="pill"><b>3</b> 类数据源</span>
+        <span class="pill">只读优先 · 无破坏性操作</span>
+        <span class="pill">MIT</span>
+      </div>
     </div>
-    <div class="badges">
-      <span class="pill"><b>20</b> 个工具</span>
-      <span class="pill"><b>6</b> 条判定规则</span>
-      <span class="pill"><b>3</b> 类数据源</span>
-      <span class="pill">只读优先 · 无破坏性操作</span>
-      <span class="pill">MIT</span>
-    </div>
+
+    <aside class="hero-art" aria-label="示例：diagnose 在一次真实诊断中的三态输出">
+      <div class="verdict" role="group" aria-label="diagnose 三态输出示例">
+        <div class="verdict-head">
+          <span class="verdict-cmd">diagnose()</span>
+          <span class="verdict-meta">2 命中 · 1 无结论</span>
+        </div>
+        <ul>
+          <li>
+            <span class="v-dot" aria-hidden="true"></span>
+            <span class="v-name">stutter_tail</span>
+            <span class="v-state">命中</span>
+            <span class="v-desc">p99 58.4ms ＝ 3.0 × p50 · 1% low 17.1fps</span>
+          </li>
+          <li>
+            <span class="v-dot" aria-hidden="true"></span>
+            <span class="v-name">thermal_peak</span>
+            <span class="v-state">命中</span>
+            <span class="v-desc">整机温度峰值 95.8°C</span>
+          </li>
+          <li class="v-none">
+            <span class="v-dot" aria-hidden="true"></span>
+            <span class="v-name">stutter_with_heat</span>
+            <span class="v-state">无结论</span>
+            <span class="v-desc">时间窗不重叠——不下结论，也不猜</span>
+          </li>
+        </ul>
+        <p class="verdict-foot">每条判定都引用 <code>ev_…</code>；<code>read_evidence</code> 可以复查当时的观察。</p>
+      </div>
+    </aside>
   </section>
 
-  <section id="layers">
-    <div class="sec-head"><span class="sec-num">01</span><h2>它与已有三层的关系</h2></div>
+  <section id="layers" aria-labelledby="layers-h">
+    <div class="sec-head"><span class="sec-num" aria-hidden="true">01</span><h2 id="layers-h">它与已有两层的关系</h2></div>
     <p class="sec-sub">PEA 不重造监控、逆向——它只做「把现象变成证据与判定」这一层。</p>
     <div class="grid g4">
       <div class="card">
@@ -269,20 +427,20 @@
     </div>
   </section>
 
-  <section id="flow">
-    <div class="sec-head"><span class="sec-num">02</span><h2>一次诊断的形状</h2></div>
+  <section id="flow" aria-labelledby="flow-h">
+    <div class="sec-head"><span class="sec-num" aria-hidden="true">02</span><h2 id="flow-h">一次诊断的形状</h2></div>
     <p class="sec-sub">每一步都留下可回查的记录：一条工具调用 = 一条 Evidence。</p>
-    <div class="flow">
-      <div class="step"><span class="n">01 target</span><span class="t">绑定目标</span><span class="d">活进程 / 产物文件 / 本机 / 游戏会话</span></div>
-      <div class="step"><span class="n">02 collect</span><span class="t">采集或读历史</span><span class="d">dotnet-trace · py-spy · ETW · GamePP · argus</span></div>
-      <div class="step"><span class="n">03 evidence</span><span class="t">形成证据</span><span class="d">带 ID、覆盖范围与 Unknown 列表</span></div>
-      <div class="step"><span class="n">04 verdict</span><span class="t">规则判定</span><span class="d">verdicts / skipped / inconclusive 三态</span></div>
-      <div class="step"><span class="n">05 report</span><span class="t">自包含报告</span><span class="d">HTML + SVG，每个结论都带证据 ID</span></div>
+    <div class="flow" role="list" aria-label="诊断的五个步骤">
+      <div class="step" role="listitem"><span class="n">01 target</span><span class="t">绑定目标</span><span class="d">活进程 / 产物文件 / 本机 / 游戏会话</span></div>
+      <div class="step" role="listitem"><span class="n">02 collect</span><span class="t">采集或读历史</span><span class="d">dotnet-trace · py-spy · ETW · GamePP · argus</span></div>
+      <div class="step" role="listitem"><span class="n">03 evidence</span><span class="t">形成证据</span><span class="d">带 ID、覆盖范围与 Unknown 列表</span></div>
+      <div class="step" role="listitem"><span class="n">04 verdict</span><span class="t">规则判定</span><span class="d">verdicts / skipped / inconclusive 三态</span></div>
+      <div class="step" role="listitem"><span class="n">05 report</span><span class="t">自包含报告</span><span class="d">HTML + SVG，每个结论都带证据 ID</span></div>
     </div>
-    <div style="height:22px"></div>
+    <div class="gap-22"></div>
     <div class="term">
       <div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="term-title">pea · diagnose（真实一局）</span></div>
-<pre><span class="c-dim">$</span> <span class="c-green">game_sessions</span>(limit=5) <span class="c-dim">→ 最近一局 Endfield @ 12:05，331 采样</span>
+<pre tabindex="0" aria-label="diagnose 输出示例（可以横向滚动）"><span class="c-dim">$</span> <span class="c-green">game_sessions</span>(limit=5) <span class="c-dim">→ 最近一局 Endfield @ 12:05，331 采样</span>
 <span class="c-dim">$</span> <span class="c-green">open_target</span>(<span class="c-amber">"game_session"</span>, <span class="c-amber">"1797048352"</span>)
 <span class="c-dim">$</span> <span class="c-green">frames_summary</span>()    <span class="c-dim">→ p50 19.5ms · p99 58.4ms · 1% low 17.1fps</span>
 <span class="c-dim">$</span> <span class="c-green">machine_history</span>()   <span class="c-dim">→ 同一时间窗的整机事件 10 条</span>
@@ -302,52 +460,54 @@
     </div>
   </section>
 
-  <section id="tools">
-    <div class="sec-head"><span class="sec-num">03</span><h2>20 个工具</h2></div>
+  <section id="tools" aria-labelledby="tools-h">
+    <div class="sec-head"><span class="sec-num" aria-hidden="true">03</span><h2 id="tools-h">20 个工具</h2></div>
     <p class="sec-sub">清单从代码里实际注册的定义导出（<code class="mono">scripts/gen_tools_doc.py --check</code>），不是手写。</p>
-    <div class="table-wrap">
+    <div class="table-wrap tbl-tools">
       <table>
-        <thead><tr><th style="width:11%">类别</th><th style="width:26%">工具</th><th>作用</th><th style="width:9%">标注</th></tr></thead>
+        <caption class="sr-only">PEA 的 20 个 MCP 工具：按类别列出名称、作用与只读标注</caption>
+        <thead><tr><th scope="col" style="width:11%">类别</th><th scope="col" style="width:26%">工具</th><th scope="col">作用</th><th scope="col" style="width:9%">标注</th></tr></thead>
         <tbody>
-          <tr><td class="cat" rowspan="3">目标</td><td><code>open_target</code></td><td>绑定一个分析目标（一个会话只能绑定一个）</td><td class="c-mut">会改状态</td></tr>
-          <tr><td><code>target_info</code></td><td>目标详情、能力表、已有证据与产物</td><td class="c-green">只读</td></tr>
-          <tr><td><code>close_target</code></td><td>释放全部资源并上报残留</td><td class="c-mut">会改状态</td></tr>
+          <tr data-cat="目标"><td class="cat" rowspan="3">目标</td><td class="tool"><code>open_target</code></td><td class="desc">绑定一个分析目标（一个会话只能绑定一个）</td><td class="anno c-mut">会改状态</td></tr>
+          <tr data-cat="目标"><td class="tool"><code>target_info</code></td><td class="desc">目标详情、能力表、已有证据与产物</td><td class="anno c-green">只读</td></tr>
+          <tr data-cat="目标"><td class="tool"><code>close_target</code></td><td class="desc">释放全部资源并上报残留</td><td class="anno c-mut">会改状态</td></tr>
 
-          <tr><td class="cat" rowspan="2">采集</td><td><code>capture_cpu_profile</code></td><td>按运行时路由：.NET → dotnet-trace，Python → py-spy，原生 → ETW</td><td class="c-mut">会改状态</td></tr>
-          <tr><td><code>import_cpu_profile</code></td><td>导入已采集的 <code>.etl</code>：导出 CSV 并折叠；无栈则退回进程级并写入 Unknown</td><td class="c-mut">会改状态</td></tr>
+          <tr data-cat="采集"><td class="cat" rowspan="2">采集</td><td class="tool"><code>capture_cpu_profile</code></td><td class="desc">按运行时路由：.NET → dotnet-trace，Python → py-spy，原生 → ETW</td><td class="anno c-mut">会改状态</td></tr>
+          <tr data-cat="采集"><td class="tool"><code>import_cpu_profile</code></td><td class="desc">导入已采集的 <code>.etl</code>：导出 CSV 并折叠；无栈则退回进程级并写入 Unknown</td><td class="anno c-mut">会改状态</td></tr>
 
-          <tr><td class="cat" rowspan="4">分析</td><td><code>hotspots</code></td><td>按函数/模块聚合，self 与 total 双口径</td><td class="c-green">只读</td></tr>
-          <tr><td><code>call_tree</code></td><td>从某帧往下展开调用树</td><td class="c-green">只读</td></tr>
-          <tr><td><code>frames_summary</code></td><td>帧时间统计：avg / 1% low / 0.1% low / 卡顿帧</td><td class="c-green">只读</td></tr>
-          <tr><td><code>compare_profiles</code></td><td>基准 vs 候选，报差值而不是原因</td><td class="c-green">只读</td></tr>
+          <tr data-cat="分析"><td class="cat" rowspan="4">分析</td><td class="tool"><code>hotspots</code></td><td class="desc">按函数/模块聚合，self 与 total 双口径</td><td class="anno c-green">只读</td></tr>
+          <tr data-cat="分析"><td class="tool"><code>call_tree</code></td><td class="desc">从某帧往下展开调用树</td><td class="anno c-green">只读</td></tr>
+          <tr data-cat="分析"><td class="tool"><code>frames_summary</code></td><td class="desc">帧时间统计：avg / 1% low / 0.1% low / 卡顿帧</td><td class="anno c-green">只读</td></tr>
+          <tr data-cat="分析"><td class="tool"><code>compare_profiles</code></td><td class="desc">基准 vs 候选，报差值而不是原因</td><td class="anno c-green">只读</td></tr>
 
-          <tr><td class="cat" rowspan="3">历史</td><td><code>machine_history</code></td><td>argus 整机指标与峰值事件（绑定游戏会话时自动限定时间窗）</td><td class="c-green">只读</td></tr>
-          <tr><td><code>game_sessions</code></td><td>GamePP 记录的历史对局</td><td class="c-green">只读</td></tr>
-          <tr><td><code>game_session_stats</code></td><td>单场帧时间与硬件统计</td><td class="c-green">只读</td></tr>
+          <tr data-cat="历史"><td class="cat" rowspan="3">历史</td><td class="tool"><code>machine_history</code></td><td class="desc">argus 整机指标与峰值事件（绑定游戏会话时自动限定时间窗）</td><td class="anno c-green">只读</td></tr>
+          <tr data-cat="历史"><td class="tool"><code>game_sessions</code></td><td class="desc">GamePP 记录的历史对局</td><td class="anno c-green">只读</td></tr>
+          <tr data-cat="历史"><td class="tool"><code>game_session_stats</code></td><td class="desc">单场帧时间与硬件统计</td><td class="anno c-green">只读</td></tr>
 
-          <tr><td class="cat" rowspan="2">判定</td><td><code>diagnose</code></td><td>三态结果：verdicts / skipped / inconclusive</td><td class="c-green">只读</td></tr>
-          <tr><td><code>rules_list</code></td><td>列出全部规则及其所需证据</td><td class="c-green">只读</td></tr>
+          <tr data-cat="判定"><td class="cat" rowspan="2">判定</td><td class="tool"><code>diagnose</code></td><td class="desc">三态结果：verdicts / skipped / inconclusive</td><td class="anno c-green">只读</td></tr>
+          <tr data-cat="判定"><td class="tool"><code>rules_list</code></td><td class="desc">列出全部规则及其所需证据</td><td class="anno c-green">只读</td></tr>
 
-          <tr><td class="cat" rowspan="2">证据</td><td><code>list_evidence</code></td><td>分页列出证据摘要</td><td class="c-green">只读</td></tr>
-          <tr><td><code>read_evidence</code></td><td>读取一条证据的完整内容</td><td class="c-green">只读</td></tr>
+          <tr data-cat="证据"><td class="cat" rowspan="2">证据</td><td class="tool"><code>list_evidence</code></td><td class="desc">分页列出证据摘要</td><td class="anno c-green">只读</td></tr>
+          <tr data-cat="证据"><td class="tool"><code>read_evidence</code></td><td class="desc">读取一条证据的完整内容</td><td class="anno c-green">只读</td></tr>
 
-          <tr><td class="cat">产物</td><td><code>export_report</code></td><td>导出自包含 HTML / Markdown 报告</td><td class="c-mut">会改状态</td></tr>
+          <tr data-cat="产物"><td class="cat">产物</td><td class="tool"><code>export_report</code></td><td class="desc">导出自包含 HTML / Markdown 报告</td><td class="anno c-mut">会改状态</td></tr>
 
-          <tr><td class="cat" rowspan="2">剧本</td><td><code>workflow_list</code></td><td>按问题类型给推荐步骤</td><td class="c-green">只读</td></tr>
-          <tr><td><code>workflow_render</code></td><td>渲染一个剧本的有序步骤</td><td class="c-green">只读</td></tr>
+          <tr data-cat="剧本"><td class="cat" rowspan="2">剧本</td><td class="tool"><code>workflow_list</code></td><td class="desc">按问题类型给推荐步骤</td><td class="anno c-green">只读</td></tr>
+          <tr data-cat="剧本"><td class="tool"><code>workflow_render</code></td><td class="desc">渲染一个剧本的有序步骤</td><td class="anno c-green">只读</td></tr>
 
-          <tr><td class="cat">维护</td><td><code>doctor</code></td><td>外部工具、上游服务、遗留 ETW 会话、目录可写性</td><td class="c-green">只读</td></tr>
+          <tr data-cat="维护"><td class="cat">维护</td><td class="tool"><code>doctor</code></td><td class="desc">外部工具、上游服务、遗留 ETW 会话、目录可写性</td><td class="anno c-green">只读</td></tr>
         </tbody>
       </table>
     </div>
   </section>
 
-  <section id="rules">
-    <div class="sec-head"><span class="sec-num">04</span><h2>判定规则</h2></div>
+  <section id="rules" aria-labelledby="rules-h">
+    <div class="sec-head"><span class="sec-num" aria-hidden="true">04</span><h2 id="rules-h">判定规则</h2></div>
     <p class="sec-sub">每条结论都引用 Evidence ID；缺证据进 skipped，跑了但条件不成立进 inconclusive。</p>
-    <div class="table-wrap">
+    <div class="table-wrap tbl-rules">
       <table>
-        <thead><tr><th style="width:30%">规则</th><th style="width:30%">需要什么证据</th><th>何时成立</th></tr></thead>
+        <caption class="sr-only">PEA 的 6 条判定规则：规则名、所需证据、成立条件</caption>
+        <thead><tr><th scope="col" style="width:30%">规则</th><th scope="col" style="width:30%">需要什么证据</th><th scope="col">何时成立</th></tr></thead>
         <tbody>
           <tr><td class="rule-id">stutter_tail</td><td class="cat">frames.stats</td><td>p99 帧时间 &gt; 2×p50 且 &gt; 33ms</td></tr>
           <tr><td class="rule-id">thermal_peak</td><td class="cat">machine.history</td><td>整机温度事件峰值 ≥ 90°C</td></tr>
@@ -358,18 +518,22 @@
         </tbody>
       </table>
     </div>
-    <div style="height:18px"></div>
+    <div class="gap-18"></div>
     <div class="note">
       <b>最容易说错的一条：</b><code class="mono">stutter_with_heat</code>。如果这局发生在 12:05，而高温事件在 15:08，
       规则必须返回「无结论」而不是硬说因果——所以 <code class="mono">diagnose</code> 是三态，而不是只有一个 verdicts 列表。
     </div>
   </section>
 
-  <section id="start">
-    <div class="sec-head"><span class="sec-num">05</span><h2>快速开始</h2></div>
+  <section id="start" aria-labelledby="start-h">
+    <div class="sec-head"><span class="sec-num" aria-hidden="true">05</span><h2 id="start-h">快速开始</h2></div>
     <div class="term">
-      <div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="term-title">powershell</span></div>
-<pre><span class="c-dim"># 1. 安装（Python 3.11+）</span>
+      <div class="term-bar">
+        <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+        <span class="term-title">powershell</span>
+        <button class="copy-btn" type="button" data-copy="quickstart-code" aria-live="polite">复制</button>
+      </div>
+<pre id="quickstart-code" tabindex="0" aria-label="快速开始命令（可以横向滚动）"><span class="c-dim"># 1. 安装（Python 3.11+）</span>
 pip install -e .
 
 <span class="c-dim"># 2. 自检：工具注册、目标绑定、资源释放</span>
@@ -388,7 +552,7 @@ powershell -ExecutionPolicy Bypass -File scripts\etw_capture.ps1 -Seconds 10
 <span class="c-dim"># 6. 工具清单自检</span>
 python scripts\gen_tools_doc.py --check</pre>
     </div>
-    <div style="height:18px"></div>
+    <div class="gap-18"></div>
     <div class="note">
       <b>诚实的限制：</b>原生进程的 ETW 调用栈目前导出为 <code class="mono">[Root]</code> / <code class="mono">n/a</code>（未解析），
       所以给的是<b>逐进程 CPU 占比</b>，不是函数级热点——这一点写在每条 Evidence 的 Unknowns 里，不当作结论。
@@ -406,6 +570,8 @@ python scripts\gen_tools_doc.py --check</pre>
     <a href="https://github.com/ganmayou2333/PEA/blob/main/README.md" rel="noopener">README</a>
     <a href="https://github.com/ganmayou2333/PEA/blob/main/docs/tools-inventory.md" rel="noopener">工具清单</a>
     <a href="https://github.com/ganmayou2333/PEA/blob/main/CHANGELOG.md" rel="noopener">CHANGELOG</a>
+    <a href="https://github.com/ganmayou2333/PEA/blob/main/LICENSE" rel="noopener">MIT</a>
+    <a href="#main">↑ 回到顶部</a>
   </div>
 </footer>
 
@@ -437,6 +603,79 @@ python scripts\gen_tools_doc.py --check</pre>
         el.classList.add('is-in');
       });
     }, 1500);
+  })();
+
+  // 滚动时高亮当前分区（导航 aria-current）
+  (function () {
+    if (!('IntersectionObserver' in window)) return;
+    var links = Array.prototype.slice.call(document.querySelectorAll('header.site nav a'));
+    var pairs = links.map(function (a) {
+      return { link: a, section: document.querySelector(a.getAttribute('href')) };
+    }).filter(function (p) { return p.section; });
+    if (!pairs.length) return;
+    var visible = {};
+    var observer = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) { visible[entry.target.id] = entry.isIntersecting; });
+      var current = null;
+      pairs.forEach(function (p) { if (current === null && visible[p.section.id]) current = p.section.id; });
+      pairs.forEach(function (p) {
+        if (p.section.id === current) p.link.setAttribute('aria-current', 'true');
+        else p.link.removeAttribute('aria-current');
+      });
+    }, { rootMargin: '-40% 0px -55% 0px', threshold: 0 });
+    pairs.forEach(function (p) { observer.observe(p.section); });
+  })();
+
+  // 复制快速开始命令
+  (function () {
+    function fallbackCopy(text) {
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        var ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        return ok;
+      } catch (e) { return false; }
+    }
+    document.querySelectorAll('.copy-btn').forEach(function (btn) {
+      var resetTimer = null;
+      btn.addEventListener('click', function () {
+        var el = document.getElementById(btn.getAttribute('data-copy'));
+        if (!el) return;
+        var text = el.innerText;
+        function done(ok) {
+          if (ok) {
+            btn.textContent = '已复制';
+          } else {
+            // 剪贴板不可用时退路：选中整段命令，用户按 Ctrl+C
+            try {
+              var range = document.createRange();
+              range.selectNodeContents(el);
+              var sel = window.getSelection();
+              sel.removeAllRanges();
+              sel.addRange(range);
+            } catch (e) { /* 忽略 */ }
+            btn.textContent = '已选中 · Ctrl+C';
+          }
+          btn.classList.toggle('done', ok);
+          window.clearTimeout(resetTimer);
+          resetTimer = window.setTimeout(function () {
+            btn.textContent = '复制';
+            btn.classList.remove('done');
+          }, ok ? 1600 : 3200);
+        }
+        if (navigator.clipboard && window.isSecureContext) {
+          navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(fallbackCopy(text)); });
+        } else {
+          done(fallbackCopy(text));
+        }
+      });
+    });
   })();
 </script>
 
