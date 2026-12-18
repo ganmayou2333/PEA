@@ -57,3 +57,17 @@ npx -y @hikarifly/pea version
 | `PEA_PYTHON` | 指定带 `pea` 模块的 Python 解释器（例如 `C:\...\python.exe`） |
 
 找不到可用的 Python 时，启动器会以明确的中文提示退出，而不是静默失败。
+
+## 自动发布（GitHub Actions）
+
+`.github/workflows/npm-publish.yml` 负责发布，认证走 **npm 可信发布（OIDC）**，仓库里不需要长期 token。
+
+- 推标签 `npm-v<version>`（例如 `npm-v0.2.0-dev.2`）→ 自动发布 `npm/package.json` 里的版本
+- 或在 Actions 里手动 `Run workflow`，可选 `latest` / `next` dist-tag
+- 同版本已存在时自动跳过；发布带 `--provenance` 证明
+
+可信发布关系（已配置）：
+
+```bash
+npm trust github @hikarifly/pea --file npm-publish.yml --repo ganmayou2333/PEA --allow-publish
+```
