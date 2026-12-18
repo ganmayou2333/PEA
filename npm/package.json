@@ -1,0 +1,43 @@
+{
+  "name": "@ganmayou2333/pea",
+  "version": "0.2.0-dev.0",
+  "description": "PEA — Windows 性能分析 MCP 服务器（npx 启动器）",
+  "license": "MIT",
+  "type": "commonjs",
+  "bin": {
+    "pea": "bin/pea.js"
+  },
+  "files": [
+    "bin/pea.js",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "os": [
+    "win32"
+  ],
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "performance",
+    "profiling",
+    "windows",
+    "etw",
+    "game",
+    "diagnostics"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ganmayou2333/PEA.git",
+    "directory": "npm"
+  },
+  "homepage": "https://ganmayou2333.github.io/PEA/",
+  "bugs": {
+    "url": "https://github.com/ganmayou2333/PEA/issues"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  }
+}
