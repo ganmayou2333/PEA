@@ -53,7 +53,7 @@
 |---|---:|---|---|---|
 | [Atlas-OS/Atlas](https://github.com/Atlas-OS/Atlas) | 22,660 | GPL-3.0 | ✅ 可组合 | 整套精简优化版 Windows 修改（不是可插入 MCP 的组件） |
 | [hellzerg/optimizer](https://github.com/hellzerg/optimizer) | 18,823 | GPL-3.0 | ✅ 可组合 | C# GUI，The Optimizer |
-| [seerge/g-helper](https://github.com/seerge/g-helper) | 16,524 | GPL-3.0 | ✅ 可组合 | 华硕笔记本 Armoury Crate 替代（与现有 asus-readonly-mcp 功能重叠） |
+| [seerge/g-helper](https://github.com/seerge/g-helper) | 16,524 | GPL-3.0 | ✅ 可组合 | 华硕笔记本 Armoury Crate 替代；**已有先例**：PEA 的上游 asus-readonly-mcp 正是参考其公开 ACPI 接口知识自行实现的（见 §2.1.1） |
 | [itsfatduck/optimizerDuck](https://github.com/itsfatduck/optimizerDuck) | 14,434 | GPL-3.0 | ✅ 可组合 | 许可证文件正文为 GPL-3.0（GitHub 未自动识别） |
 | [henrypp/memreduct](https://github.com/henrypp/memreduct) | 11,724 | GPL-3.0 | ✅ 可组合 | 内存清理托盘工具 |
 | [ramensoftware/windhawk](https://github.com/ramensoftware/windhawk) | 10,622 | GPL-3.0 | ✅ 可组合 | Windows 程序定制平台 |
@@ -75,6 +75,21 @@
 | [farag2/SophiApp-for-Windows](https://github.com/farag2/SophiApp-for-Windows) | 5,260 | 无 | ❌ | Sophia Script 的 GUI 版 |
 | [BoringBoredom/PC-Optimization-Hub](https://github.com/BoringBoredom/PC-Optimization-Hub) | 1,322 | 无 | ❌（仅可阅读） | 输入延迟 / 性能优化资料集 |
 | [jonhoo/inferno](https://github.com/jonhoo/inferno) | 2,187 | CDDL | ❌ 仍不可 | 非调优类（火焰图）；顺带更正此前「MIT/Apache」的误记 |
+
+### 2.1.1 先例：asus-readonly-mcp 与 G-Helper 的关系
+
+PEA 的 `hardware_sensors` 上游 `asus-readonly-mcp`（`G:\Ghelperwork\asus-readonly-mcp`）就是**围绕 G-Helper 的公开知识**开发的，其 `docs/PROTOCOL.md` §7「Provenance and clean-room notes」写明：
+
+- 接口事实（设备路径、IOCTL、寄存器 ID、风扇曲线字节布局、模式枚举）是公开可观测的 ACPI/WMI 接口，
+  交叉核对过 **G-Helper 的源码（`app/AsusACPI.cs`、`HardwareControl.cs`、`Battery/BatteryControl.cs`、`Gpu/GPUModeControl.cs`、`Fan/FanSensorControl.cs`，GPL-3.0）**、Linux 内核 `asus-wmi` 驱动与微软 Win32 电源/电池文档；
+- 它是**独立的 Python 实现**：不包含、不拷贝、不翻译、不链接任何 G-Helper 源码，以 **MIT** 发布；
+- 还读取 G-Helper 的只读 `config.json`（`g_helper.*` 字段、风扇曲线）作为「G-Helper 存储的设置」来源（不是 G-Helper 代码）。
+
+**含义**
+
+- 「读 GPL-3.0 项目理解硬件/系统接口事实 → 自己重写实现」这条路**已经走通一次**；这是先例，不是把 G-Helper 变成依赖。
+- `seerge/g-helper` 本体仍留在排除项（GPL-3.0，现行白名单外）；PEA 不直接连它，而是连 `asus-readonly-mcp` 的只读 MCP。
+- 若以后要借鉴其他 GPL 调优项目，沿用同一原则：**只取接口事实，重新实现，不复制代码，文档保留 provenance**；或按 §4 迁 AGPL。
 
 ### 2.2 归档 / 不活跃（即使许可证合规也排除）
 
@@ -125,6 +140,7 @@
   - MPL-2.0（LibreHardwareMonitor）需逐案确认兼容声明。
 - 已发布的 `@hikarifly/pea@0.2.0-dev.0 / dev.1` 保持 MIT（已分发副本不可撤回）；新版本才可转 AGPL。
 - **当前决定：未迁移 AGPL**，继续按 [`licensing.md`](./licensing.md) 白名单执行。本清单待你审核后决定下一步。
+- 注：PEA 现在已经**间接**受益于 G-Helper 的知识（经 MIT 的 asus-readonly-mcp，见 §2.1.1），而 PEA 自身仍是 MIT。
 
 ---
 
